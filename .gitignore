@@ -1,0 +1,19 @@
+# Local-only originals and scratch files
+quest-original.html
+park.png
+*.bak
+*.tmp
+# Secrets and runtime data
+.env
+.env.*
+!.env.example
+*credentials*.json
+*oauth*.json
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+data/
+node_modules/
+.DS_Store
+Thumbs.db

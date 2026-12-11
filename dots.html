@@ -1,0 +1,272 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Физикл / восстановление объектов</title><style>
+:root{--bg:#111119;--panel:#1b1925;--purple:#ad8cff;--lime:#c0ff72;--white:#f7f3ff;--muted:#aaa4bb;--stroke:#343044}*{box-sizing:border-box}body{margin:0;color:var(--white);font-family:Inter,Arial,sans-serif;background:radial-gradient(ellipse at 68% 15%,#302048 0%,transparent 42%),radial-gradient(ellipse at 15% 85%,#1d362b 0%,transparent 34%),var(--bg);min-height:100vh}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:linear-gradient(#8f7ca022 1px,transparent 1px),linear-gradient(90deg,#8f7ca022 1px,transparent 1px);background-size:35px 35px}.shell{max-width:1180px;padding:22px 24px 45px;margin:auto;position:relative}.top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #494052;padding-bottom:18px;gap:12px}.brand{display:flex;align-items:center;gap:12px;font-size:23px;font-weight:800;letter-spacing:-.7px}.brand svg{width:37px}.brand span{color:var(--lime)}.mini{font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}.topright{font-size:12px;color:var(--lime);font-weight:700;letter-spacing:1px}.heading{margin-top:37px}.over{font-size:12px;letter-spacing:2.5px;color:var(--lime);font-weight:750}.heading h1{font-size:clamp(35px,5vw,68px);line-height:1.04;letter-spacing:-2px;margin:12px 0}.heading p{color:#c4bdce;font-size:17px;margin:0 0 25px;line-height:1.5}.layout{display:grid;grid-template-columns:1fr 300px;gap:22px}.field{position:relative;min-height:560px;border:1px solid #534568;border-radius:20px;overflow:hidden;background:radial-gradient(circle at center,#252039 0%,#15141e 66%);box-shadow:0 20px 70px #08080d66}.field:before,.field:after{content:"";position:absolute;border:1px solid #9c7cd41a;border-radius:50%;width:510px;height:510px;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}.field:after{width:335px;height:335px}.fieldhead{position:absolute;left:23px;right:23px;top:21px;display:flex;justify-content:space-between;align-items:center;z-index:2;gap:12px}.tag{border:1px solid #5d5273;border-radius:999px;padding:9px 13px;color:var(--lime);font-size:11px;letter-spacing:1.4px;font-weight:800}.objectid{font-size:12px;color:#c7bddb}.drawarea{position:absolute;inset:53px 8px 55px}.drawarea svg{display:block;width:100%;height:100%;touch-action:manipulation;overflow:visible}.point{cursor:pointer}.point circle{fill:#151521;stroke:#e5def3;stroke-width:1.7;transition:fill .16s,stroke .16s}.point text{fill:#ece8f4;font-size:14px;font-weight:750;pointer-events:none;paint-order:stroke;stroke:#13121c;stroke-width:3px;stroke-linejoin:round}.point.used circle{fill:var(--lime);stroke:var(--lime)}.point.used text{fill:var(--lime)}.point:focus circle{stroke:var(--lime);stroke-width:4}.drawn{fill:none;stroke:var(--purple);stroke-width:3;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 7px #ae8cff90)}.objectfill{opacity:0;transform-origin:250px 250px;transition:opacity .4s}.objectfill.show{opacity:1}.fieldbottom{position:absolute;bottom:16px;left:22px;right:22px;z-index:2;display:flex;justify-content:space-between;font-size:12px;color:#ccc3db}.side{display:flex;flex-direction:column;gap:16px}.box{background:#1d1928e8;border:1px solid #554668;border-radius:18px;padding:22px}.box h2{font-size:18px;margin:0 0 12px}.box p{font-size:13px;color:#bbb3c9;line-height:1.65}.meter{height:9px;border-radius:100px;background:#423b51;overflow:hidden;margin:16px 0 9px}.meter div{height:100%;background:linear-gradient(90deg,var(--purple),var(--lime));transition:width .3s}.stat{display:flex;justify-content:space-between;align-items:center;color:#ddd5ec;font-size:13px}.counter{font-size:38px;letter-spacing:-1px;font-weight:800;color:var(--lime)}.smallcaps{font-size:10px;letter-spacing:1.6px;color:#a6a0b7}.levels{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.level{background:#2b2538;border:1px solid #514363;border-radius:10px;height:49px;display:flex;align-items:center;justify-content:center;color:#9690a5;font-size:14px;font-weight:800}.level.done{background:#2d3e2e;border-color:#769a56;color:var(--lime)}.level.current{border-color:var(--purple);color:white;box-shadow:inset 0 0 0 1px var(--purple)}.btn{border:0;border-radius:12px;padding:14px 18px;font-size:14px;font-weight:800;cursor:pointer;background:var(--lime);color:#15201a;transition:transform .15s,filter .15s}.btn:hover{transform:translateY(-1px);filter:brightness(1.09)}.btn:focus-visible{outline:2px solid white;outline-offset:3px}.btn.alt{background:transparent;color:var(--white);border:1px solid #655777}.btn:disabled{opacity:.45;cursor:default}.tip{font-size:12px;color:#aaa1ba;line-height:1.5}.toast{position:absolute;top:75px;left:50%;transform:translateX(-50%);background:#292138;color:#efe9f9;border:1px solid var(--purple);border-radius:8px;padding:9px 13px;pointer-events:none;font-size:12px;z-index:4;opacity:0;transition:opacity .15s}.toast.show{opacity:1}.overlay{position:fixed;inset:0;background:#090810ca;z-index:10;display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(8px)}.overlay.show{display:flex}.result{width:min(520px,100%);background:linear-gradient(145deg,#2c213d,#16151e);border:1px solid #9a75cf;border-radius:24px;padding:28px;box-shadow:0 35px 110px #000b;max-height:calc(100vh - 30px);overflow:auto}.resulttop{display:flex;justify-content:space-between;gap:14px;font-size:11px;letter-spacing:1px;color:#bab0cc;text-transform:uppercase}.success{color:var(--lime);font-size:12px;letter-spacing:2px;font-weight:800;margin-top:22px}.result h2{font-size:clamp(32px,5vw,52px);letter-spacing:-1px;margin:9px 0 12px}.punch{font-size:22px;line-height:1.4;font-weight:750;margin:0 0 14px}.detail{color:#c2b9d1;font-size:15px;line-height:1.55}.resultactions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}.result .meter{margin-top:25px}.endfoot{color:#988da9;font-size:11px;margin-top:30px;text-align:center}.spark{position:absolute;inset:0;pointer-events:none;opacity:.0;background:linear-gradient(110deg,transparent 40%,#c9ff6e19 50%,transparent 60%);animation:scan 8s linear infinite}@keyframes scan{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}@media(max-width:850px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.field{min-height:500px}}@media(max-width:540px){.shell{padding:14px 12px}.heading{margin-top:23px}.heading h1{letter-spacing:-1px}.heading p{font-size:14px}.topright{display:none}.layout{gap:12px}.field{min-height:470px}.drawarea{inset:48px 0 42px}.fieldhead{left:10px;right:10px}.fieldbottom{left:13px;right:13px}.side{grid-template-columns:1fr}.result{padding:22px}}
+
+/* Вторая версия игрового поля */
+.field{min-height:650px}.drawarea{inset:62px 16px 54px;overflow:hidden;border-radius:12px;cursor:grab}.drawarea.dragging{cursor:grabbing}.drawarea svg{overflow:hidden;touch-action:none}.field:before,.field:after{width:440px;height:440px}.field:after{width:260px;height:260px}.point circle.dot{fill:#151521;stroke:#e5def3;stroke-width:2}.point .hit{fill:transparent;stroke:none}.point .num-back{fill:#201b2d;stroke:#625674;stroke-width:.7}.point .num{font-size:12px;font-weight:800;fill:#f4efff;stroke:none;paint-order:normal;text-anchor:middle;dominant-baseline:middle}.point .leader{stroke:#8d82a6;stroke-width:.9;opacity:.65}.point.used .dot{fill:var(--lime);stroke:var(--lime)}.point.used .num-back{fill:#283c25;stroke:#8ea66b}.point.used .num{fill:#ddffb0}.point:focus-visible .dot{stroke:var(--lime);stroke-width:4}.drawn{stroke-width:3.1}.zoomtools{position:absolute;z-index:5;right:20px;top:69px;display:flex;align-items:center;gap:6px;background:#1a1725e8;border:1px solid #554668;border-radius:12px;padding:5px}.zoomtools button{background:#332b41;border:1px solid #5a4b70;border-radius:8px;color:#fff;cursor:pointer;min-width:32px;height:31px;font-size:17px}.zoomtools button:last-child{padding:0 10px;font-size:11px}.zoomtools span{width:42px;text-align:center;color:#ddd5eb;font-size:11px}.point{cursor:pointer}.drawarea.dragging .point{cursor:grabbing}.fieldbottom{pointer-events:none}.tag{max-width:57%}
+@media(max-width:850px){.field{min-height:610px}}@media(max-width:540px){.field{min-height:470px}.drawarea{inset:90px 4px 48px}.zoomtools{top:48px;right:9px}.fieldhead{top:15px}.field:before,.field:after{display:none}}
+
+/* v0.3: labels and dots never intercept a neighboring point */
+.point{pointer-events:none}.point .num-back{fill:#1f1b2b;stroke:#5f526c;stroke-width:.8}
+.point .dot{stroke-width:1.5}.point.used .num-back{fill:#283c25}
+.drawarea svg{cursor:crosshair}.drawarea.dragging svg{cursor:grabbing}
+#ready{display:none;position:absolute;bottom:44px;left:50%;transform:translateX(-50%);z-index:6;white-space:nowrap;box-shadow:0 10px 24px #0008}
+#ready.show{display:block}
+.finish-tag{font-size:11px;letter-spacing:1px;font-weight:900;fill:#c0ff72;stroke:#14131d;stroke-width:3px;paint-order:stroke;pointer-events:none}.point .num-back{stroke-width:1.2}.point .dot{filter:drop-shadow(0 0 3px #d1c6ff77)}.point.used .num-back{stroke:#bfff71}.point.current .dot{fill:#202031;stroke:#c0ff72;stroke-width:3;filter:drop-shadow(0 0 7px #c0ff7288)}.point.current .num-back{fill:#314321;stroke:#c0ff72;stroke-width:1.5}.point.current .num{fill:#efffce;font-weight:900}.point.current .leader{stroke:#c0ff72;opacity:.95;stroke-width:1.1}.fieldbottom{font-size:11px}.drawarea{touch-action:pan-y}
+@media (max-width:540px){.point .num{font-size:12px}}
+
+/* v0.7: in-place completion reveal, with a result panel instead of a modal. */
+.layout{grid-template-columns:minmax(0,1fr) 340px;align-items:start}
+.side{display:flex;flex-direction:column;gap:16px}
+.inline-result{display:none;width:100%;max-height:none;overflow:visible;padding:23px;border:1px solid #9777cf;border-radius:20px;box-shadow:0 12px 38px #0005;background:linear-gradient(145deg,#2c213d,#16151e)}
+.inline-result.visible{display:block;animation:revealPanel .5s ease both}
+.inline-result h2{font-size:clamp(28px,3vw,40px)}
+.inline-result .punch{font-size:18px}
+.inline-result .detail{font-size:13px}
+.inline-result .resultactions{gap:9px}
+.inline-result .resultactions .btn{width:100%;font-size:13px}
+.resulttop{font-size:9px;letter-spacing:.5px}
+.field.celebrating{border-color:#bfff72;box-shadow:0 0 0 1px #bfff7250,0 20px 70px #08080d66}
+.field.celebrating .tag{border-color:#bfff72;color:#bfff72}
+#board .point.vanished{opacity:0;pointer-events:none;transition:opacity .55s ease}
+#board .drawn.revealed{stroke-width:4;stroke-dasharray:none;filter:drop-shadow(0 0 9px currentColor);transition:stroke .7s ease,stroke-width .7s ease}
+#board .final-object{filter:drop-shadow(0 0 14px #c0ff7270);opacity:0;animation:objectAppear .9s ease forwards}
+@keyframes revealPanel{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes objectAppear{from{opacity:0}to{opacity:1}}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.side{display:flex;flex-direction:column}.inline-result.visible{order:-1}.field{min-height:610px}}
+@media(max-width:540px){.field{min-height:470px}.inline-result{padding:18px}.inline-result h2{font-size:30px}}
+
+/* v1.1: precise typography and clean recognition card */
+.heading h1{font-size:clamp(28px,3.8vw,48px);letter-spacing:-1.5px;line-height:1.12;white-space:nowrap}
+.heading p{max-width:970px}
+.inline-result .punch{font-weight:800;line-height:1.42}
+.inline-result .detail{font-size:18px;font-weight:800;color:#f7f3ff;line-height:1.45;margin:0 0 16px}
+.inline-result .detail[hidden]{display:none}
+@media(max-width:850px){.heading h1{white-space:normal;font-size:clamp(28px,5vw,41px)}}
+</style></head><body><main class="shell"><div class="top"><div class="brand"><svg viewBox="0 0 40 40" fill="none"><rect x="3" y="3" width="34" height="34" stroke="#C0FF72" stroke-width="2.5"/><path d="M3 3L20 15.5L37 3M3 37L20 15.5L37 37M20 3V15.5" stroke="#C0FF72" stroke-width="2.5"/></svg>Физикл<span> / ЛАБ</span></div><div class="mini">НОВОГОДНИЙ ПРОТОКОЛ 2027</div><div class="topright">● СИСТЕМА АКТИВНА</div></div><div class="heading"><div class="over">МИССИЯ 01 / ВОССТАНОВЛЕНИЕ ОБЪЕКТОВ</div><h1>Соедини. Узнай. Не благодари.</h1><p>Объекты повреждены. Соедини пронумерованные точки по порядку, чтобы восстановить их. Система оценит результат.</p></div><section class="layout"><div class="field"><div class="spark"></div><div class="fieldhead"><span class="tag">● ОБЪЕКТ ЗАШИФРОВАН</span><span class="objectid" id="objectId">01 / 08</span></div><div class="toast" id="toast">Не та точка. Нумерацию еще не отменяли.</div><div class="zoomtools"><button type="button" id="zoomOut" aria-label="Уменьшить рисунок">−</button><span id="zoomLabel">100%</span><button type="button" id="zoomIn" aria-label="Увеличить рисунок">+</button><button type="button" id="zoomFit">Сброс</button></div><div class="drawarea"><svg id="board" viewBox="0 0 700 560" aria-label="Игровое поле: соедините точки по порядку"></svg></div><button class="btn" id="ready" type="button">Объект собран - открыть результат →</button><div class="fieldbottom"><span id="status">НАЖИМАЙ НА ТОЧКУ ИЛИ НОМЕР · СТАРТ: 1</span><span id="count">0 / 0</span></div></div><aside class="side"><div class="result inline-result" id="inlineResult" aria-live="polite">
+  <div class="resulttop"><span>ФИЗИКЛ / DIGITAL-ЛАБОРАТОРИЯ</span><span id="resNumber">01 / 08</span></div>
+  <div class="success">✓ ОБЪЕКТ РАСПОЗНАН</div>
+  <h2 id="resTitle"></h2>
+  <p class="punch" id="resPunch"></p>
+  <p class="detail" id="resDetail"></p>
+  <div class="smallcaps" id="resProg"></div>
+  <div class="meter"><div id="resBar"></div></div>
+  <div class="resultactions">
+    <button class="btn" id="next">Следующий объект →</button>
+    <button class="btn alt" id="again">Собрать еще раз</button>
+  </div>
+</div><div class="box progress-box"><span class="smallcaps">ПРОГРЕСС ВОССТАНОВЛЕНИЯ</span><div class="stat" style="margin-top:13px"><span class="counter" id="progress">0/8</span><span>объектов</span></div><div class="meter"><div id="bar" style="width:0%"></div></div><div class="levels" id="levels"></div></div><div class="box"><h2>Инструкция</h2><p>Нажимай на саму точку или на ее номер рядом. Иди по порядку от 1 до отмеченного финиша. Текущая точка выделена лаймовым цветом. Для увеличения используй + / −.</p><button class="btn alt" id="reset" style="width:100%;margin-top:6px">Сбросить текущий рисунок</button></div><div class="box"><div class="smallcaps">ТЕСТОВЫЙ РЕЖИМ</div><p>Для проверки результата можно собрать все точки одной кнопкой, без ручных кликов. Или перейти к другому уровню.</p><button class="btn" id="completeTest" style="width:100%;margin-bottom:10px">⚡ Собрать все точки</button><button class="btn alt" id="skip" style="width:100%">Посмотреть следующий уровень →</button></div></aside></section><div class="endfoot">ФИЗИКЛ © 2026 · ТЕСТОВЫЙ ДРОП / РЕЗУЛЬТАТ БЕЗ ПОПАПА / РЕЗУЛЬТАТЫ СОХРАНЯЮТСЯ ТОЛЬКО В ЭТОЙ ВКЛАДКЕ</div></main><script>
+const shape=s=>s.trim().split(/\s+/).map(pair=>pair.split(',').map(Number));
+const data=[
+ {name:'ГАНТЕЛЬ',punch:'Технически ты только что поработал с весом.',detail:'',strokes:[
+ '105,225 150,225 150,195 183,195 183,240 517,240 517,195 550,195 550,225 595,225 595,335 550,335 550,365 517,365 517,320 183,320 183,365 150,365 150,335 105,335 105,225',
+ '183,240 183,280 183,320','517,240 517,280 517,320'],color:'#c0ff72'},
+ {name:'АВОКАДО',punch:'Поздравляем, ты собрал самый дорогой способ добрать жиры. Ну или почти самый дорогой (по версии наших участников).',detail:'',strokes:[
+ '352,61 312,66 274,87 245,117 229,152 225,189 205,227 184,271 180,314 191,355 215,391 251,422 294,444 340,453 392,443 438,420 480,386 504,348 513,307 506,264 484,224 468,184 467,144 448,106 412,77 375,63 352,61',
+ '349,112 314,124 287,149 272,180 266,216 244,254 233,296 241,331 260,362 296,388 335,402 379,398 418,380 450,355 465,323 465,288 454,251 433,220 423,183 400,146 374,122 349,112',
+ '350,245 322,254 304,277 301,309 314,337 341,351 370,345 389,325 393,298 382,268 350,245'],color:'#b9ff79'},
+ {name:'КРЕВЕТКА',punch:'Поздравляем, ты стал на одну креветку ближе к планке по морепродуктам.',detail:'',strokes:[
+ // Вытянутый силуэт, голова слева, туловище горизонтально, хвост справа внизу.
+ '106,277 153,251 208,234 271,227 333,232 388,249 432,271 468,303 480,330 474,350 455,367 421,380 390,382 362,373 339,354 317,336 286,323 245,316 197,305 151,290 106,277',
+ // Плоская линия под головой, без спирального изгиба.
+ '154,290 184,298 219,304 252,307',
+ // Четыре четкие границы сегментов; никаких лишних пересечений.
+ '304,230 319,255 318,285 301,327',
+ '361,240 381,266 382,304 345,356',
+ '417,262 440,287 445,326 421,380',
+ // Три острых части хвостового веера.
+ '421,380 455,400 484,404 474,382 455,367',
+ '421,380 434,416 451,423 459,400',
+ // Характерные длинные усы направлены влево, не замыкаются в круг.
+ '106,277 85,254 72,231 81,206 109,184',
+ '106,277 75,282 56,273 43,252 49,231',
+ // Глаз и четыре ноги под головой.
+ '151,264 156,263',
+ '206,305 192,325 180,337',
+ '238,314 226,337 219,351',
+ '274,321 263,341 259,355'],color:'#ff9d8c'},
+ {name:'БУРГЕР',punch:'Сушка на бургерах. Олды поймут.',detail:'Легенда успешно восстановлена.',strokes:[
+ '139,230 150,188 174,159 207,137 246,123 289,117 337,117 385,125 428,141 461,168 479,199 487,230 139,230',
+ '133,246 489,246 489,264 457,276 425,270 389,283 351,271 308,283 270,271 227,282 188,271 151,280 133,266 133,246',
+ '131,294 491,294 478,317 448,324 411,316 377,330 340,320 295,334 255,321 216,331 178,321 142,326 131,294',
+ '143,344 478,344 482,377 461,398 431,410 392,417 349,420 309,420 268,418 224,410 188,399 159,382 143,344',
+ '248,167 266,161','342,151 360,158'],color:'#ffc66f'},
+ {name:'РЫБА',punch:'Не всякая рыба одинаково омежная.',detail:'',strokes:[
+ '112,276 154,229 206,199 258,189 307,199 351,221 388,245 432,237 484,192 473,262 486,334 431,296 388,307 353,331 308,349 259,359 207,347 157,323 112,276',
+ '235,198 262,159 305,202','251,357 284,389 329,351',
+ '194,276 220,267 240,275 220,285 194,276',
+ '279,238 316,248 346,267 319,292 281,303','386,246 386,276 388,307'],color:'#8bcaff'},
+ {name:'БРОККОЛИ',punch:'Да, это клетчатка. Нет, на нее тоже не надо смотреть с таким лицом.',detail:'',strokes:[
+ '309,437 305,361 283,326 257,330 232,319 213,295 196,294 168,279 157,253 164,223 185,203 210,203 219,170 244,149 274,152 294,129 329,124 359,140 377,165 408,164 439,182 450,208 442,231 464,256 459,283 436,303 410,310 389,332 365,330 352,365 357,437 309,437',
+ '313,359 319,306 328,271 353,251','319,306 285,276 259,246','328,271 331,226 352,196'],color:'#b6ff78'},
+ {name:'КРОССОВОК',punch:'Пока ты соединял точки, шаги не засчитались.',detail:'',strokes:[
+ // Низкий беговой кроссовок: пятка слева, носок справа, выраженная подошва.
+ '99,367 106,317 133,288 169,280 190,301 207,282 223,247 248,226 272,228 296,257 326,278 366,294 407,309 449,320 482,335 514,360 531,386 530,407 514,422 124,422 101,403 99,367',
+ // Контрастная линия между верхом и подошвой.
+ '102,377 146,382 197,385 252,386 310,387 369,389 427,389 486,391 530,397',
+ // Носок, видна передняя панель.
+ '449,320 451,355 476,375 518,384',
+ // Пятка и ворот обуви.
+ '133,288 139,329 154,352 190,357',
+ '190,301 206,326 225,344',
+ // Язычок и ряд шнурков - узнаваемая обувная деталь.
+ '223,247 238,277 267,286 296,290',
+ '220,299 246,309 267,313',
+ '235,319 262,330 284,331',
+ '254,337 280,349 304,348',
+ // Линия боковой панели.
+ '296,290 330,323 366,339 418,351',
+ // Подметка и протектор.
+ '124,422 143,438 493,438 514,422',
+ '173,423 173,436',
+ '244,423 244,436',
+ '324,424 324,436',
+ '404,424 404,436'],color:'#a98aff'},
+ {name:'ФИЗИКЛ',punch:'Поздравляем, ты собрал Физикл!',detail:'',strokes:[
+ '210,140 490,140 490,420 210,420 210,140',
+ '210,140 350,244 490,140',
+ '210,420 350,244 490,420',
+ '350,140 350,244'],color:'#c0ff72'}
+];
+let level=0,nextPoint=0,done=0,timer=null,scale=1,center=[350,280],drag=null,strokes=[],flat=[];
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+function el(tag,attrs={},parent){const e=document.createElementNS(NS,tag);for(const [k,v]of Object.entries(attrs))e.setAttribute(k,v);if(parent)parent.appendChild(e);return e}
+function thinStroke(src){
+ // Keep angles and a useful minimum distance between consecutive clickable dots.
+ if(src.length<=3)return src;
+ const clean=[src[0]];
+ for(let i=1;i<src.length-1;i++){
+   let p=src[i],prev=clean[clean.length-1],next=src[i+1];
+   const dist=Math.hypot(p[0]-prev[0],p[1]-prev[1]);
+   const ax=p[0]-prev[0],ay=p[1]-prev[1],bx=next[0]-p[0],by=next[1]-p[1];
+   const cross=Math.abs(ax*by-ay*bx)/Math.max(1,Math.hypot(ax,ay)*Math.hypot(bx,by));
+   if(dist>=49 || (cross>.48 && dist>=37))clean.push(p);
+ }
+ const last=src[src.length-1];if(Math.hypot(last[0]-clean.at(-1)[0],last[1]-clean.at(-1)[1])<19&&clean.length>1)clean.pop();
+ clean.push(last);return clean;
+}
+function objectOffset(d){
+ const coords=d.strokes.flatMap(s=>shape(s));
+ const xs=coords.map(p=>p[0]),ys=coords.map(p=>p[1]);
+ return {x:350-(Math.min(...xs)+Math.max(...xs))/2,
+         y:280-(Math.min(...ys)+Math.max(...ys))/2};
+}
+function flatten(d,offset){let index=0;return d.strokes.map(s=>{
+ const raw=shape(s),a=thinStroke(raw);
+ return a.map(([x,y],j)=>({x:x+offset.x,y:y+offset.y,n:++index,start:j===0,end:j===a.length-1,stroke:a}));
+});}
+function setView(){const w=700/scale,h=560/scale;const x=Math.max(w/2,Math.min(700-w/2,center[0])),y=Math.max(h/2,Math.min(560-h/2,center[1]));center=[x,y];$('board').setAttribute('viewBox',`${x-w/2} ${y-h/2} ${w} ${h}`);$('zoomLabel').textContent=Math.round(scale*100)+'%'}
+function zoom(f){scale=Math.max(1,Math.min(3.2,+(scale*f).toFixed(2)));setView()}
+$('zoomIn').onclick=()=>zoom(1.35);$('zoomOut').onclick=()=>zoom(1/1.35);$('zoomFit').onclick=()=>{scale=1;center=[350,280];setView()};
+function layoutLabels(points){
+ // Greedy packing: avoid number-on-number and number-on-dot collisions.
+ const spots=[];
+ for(const r of [29,41,53,68,85,101])for(let a=0;a<16;a++){
+   const t=(a*22.5+(r%3)*7)*Math.PI/180;
+   spots.push([Math.round(Math.cos(t)*r),Math.round(Math.sin(t)*r)]);
+ }
+ const assigned=[],res=new Array(points.length);
+ const order=points.map((p,i)=>({p,i,crowd:points.reduce((n,q)=>n+(Math.hypot(p.x-q.x,p.y-q.y)<55?1:0),0)})).sort((a,b)=>b.crowd-a.crowd);
+ for(const {p,i} of order){let best=null;
+   for(const [dx,dy] of spots){let lx=p.x+dx,ly=p.y+dy;
+     let penalty=(lx<25||lx>675||ly<20||ly>540)?100000:0;
+     for(const q of assigned){let ox=Math.abs(lx-q.x),oy=Math.abs(ly-q.y);if(ox<35&&oy<29)penalty+=2200+(35-ox)*20+(29-oy)*20;}
+     for(const q of points){let ox=Math.abs(lx-q.x),oy=Math.abs(ly-q.y);if(ox<26&&oy<25)penalty+=650+(26-ox)*14+(25-oy)*14;}
+     penalty+=Math.hypot(dx,dy)*.35;
+     if(!best||penalty<best.penalty)best={x:lx,y:ly,penalty};
+   }
+   res[i]=best;assigned.push(best);
+ }return res;
+}
+let targetZones=[],completionPending=false,completeTimer=null,finishTimer=null,levelOffset={x:0,y:0};
+function markCurrent(){const nodes=[...document.querySelectorAll('#board .point')];nodes.forEach((n,idx)=>n.classList.toggle('current', idx===nextPoint));}
+function render(){
+ clearTimeout(completeTimer);clearTimeout(finishTimer);completionPending=false;$('ready').classList.remove('show');$('inlineResult').classList.remove('visible');document.querySelector('.field').classList.remove('celebrating');document.querySelector('.field .tag').textContent='● ОБЪЕКТ ЗАШИФРОВАН';
+ const d=data[level],svg=$('board');svg.replaceChildren();levelOffset=objectOffset(d);strokes=flatten(d,levelOffset);flat=strokes.flat();
+ const lines=el('g',{},svg);strokes.forEach((s,j)=>el('path',{id:`line-${j}`,class:'drawn',d:''},lines));
+ const points=el('g',{},svg),labels=layoutLabels(flat);targetZones=[];
+ flat.forEach((p,i)=>{
+  const dot=el('g',{class:'point','aria-label':`Точка ${i+1}`},points);
+  const label=labels[i];
+  el('line',{x1:p.x,y1:p.y,x2:label.x,y2:label.y,class:'leader'},dot);
+  el('circle',{cx:p.x,cy:p.y,r:4.7,class:'dot'},dot);
+  el('rect',{x:label.x-14,y:label.y-12,width:28,height:24,rx:6,class:'num-back'},dot);
+  const txt=el('text',{x:label.x,y:label.y+.5,class:'num'},dot);txt.textContent=i+1;
+  if(i===flat.length-1){const flag=el('text',{x:label.x,y:label.y-20,class:'finish-tag','text-anchor':'middle'},dot);flag.textContent='ФИНИШ';}
+  targetZones.push({i,px:p.x,py:p.y,lx:label.x,ly:label.y});
+ });
+ $('objectId').textContent=String(level+1).padStart(2,'0')+' / '+String(data.length).padStart(2,'0');
+ $('status').textContent='НАЖМИ НА ТОЧКУ 1';$('count').textContent='0 / '+flat.length;
+ $('progress').textContent=done+'/'+data.length;$('bar').style.width=(done/data.length*100)+'%';
+ $('levels').innerHTML='';data.forEach((v,i)=>{const a=document.createElement('div');a.className='level'+(i<done?' done':'')+(i===level?' current':'');a.textContent=i<done?'✓':String(i+1).padStart(2,'0');$('levels').appendChild(a)});
+ scale=1;center=[350,280];setView();nextPoint=0;markCurrent();
+}
+function flash(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('toast').classList.remove('show'),1700)}
+function select(i){
+ if(completionPending||drag?.moved)return;
+ if(i!==nextPoint){if(i<nextPoint)return;flash('Не та точка. Нумерацию еще не отменяли.');return}
+ nextPoint++;const nodes=[...$('board').querySelectorAll('.point')];nodes[i].classList.remove('current');nodes[i].classList.add('used');
+ let n=0;strokes.forEach((stroke,j)=>{
+  const arr=[];for(const p of stroke){if(n<nextPoint)arr.push(p);n++;}
+  $('line-'+j).setAttribute('d',arr.map((p,k)=>(k?'L':'M')+p.x+' '+p.y).join(' '));
+ });
+ $('count').textContent=nextPoint+' / '+flat.length;
+ $('status').textContent=nextPoint===flat.length?'ОБЪЕКТ ВОССТАНОВЛЕН':'НАЖМИ НА СЛЕДУЮЩУЮ ТОЧКУ';
+ markCurrent();
+ if(nextPoint===flat.length){
+  completionPending=true;done=Math.max(done,level+1);$('progress').textContent=done+'/'+data.length;$('bar').style.width=(done/data.length*100)+'%';[...$('levels').children].forEach((a,i)=>{a.classList.toggle('done',i<done);if(i<done)a.textContent='✓'});
+  finishTimer=setTimeout(()=>revealObject(),350);
+  completeTimer=setTimeout(()=>{if(completionPending)openResult()},1650);
+ }
+}
+function pickAt(e){
+ if(drag?.moved||completionPending||document.querySelector('.field').classList.contains('celebrating'))return;
+ const svg=$('board'),p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;
+ const coord=p.matrixTransform(svg.getScreenCTM().inverse());
+ const expected=targetZones[nextPoint];if(!expected)return;
+ const dist=(z)=>Math.min(Math.hypot(coord.x-z.px,coord.y-z.py),Math.hypot(coord.x-z.lx,coord.y-z.ly));
+ // Always prioritize the correct dot in an overlapping clickable area.
+ if(dist(expected)<34){select(expected.i);return}
+ const other=targetZones.filter(z=>dist(z)<12).sort((a,b)=>dist(a)-dist(b))[0];
+ if(other)select(other.i);
+}
+$('board').addEventListener('click',pickAt);
+function revealObject(){
+ if(!completionPending)return;
+ const svg=$('board'),d=data[level];
+ document.querySelector('.field').classList.add('celebrating');document.querySelector('.field .tag').textContent='✓ ОБЪЕКТ РАСПОЗНАН';
+ [...svg.querySelectorAll('.point')].forEach(p=>p.classList.add('vanished'));
+ // Render clean contours without numbers after the last point: the object remains visible.
+ svg.querySelectorAll('.drawn').forEach(path=>{path.classList.add('revealed');path.style.stroke=d.color;});
+ const resultArt=el('g',{class:'final-object'},svg);
+ d.strokes.forEach(raw=>{
+   const coords=shape(raw).map(([x,y])=>[x+levelOffset.x,y+levelOffset.y]);
+   const closed=coords.length>3&&Math.hypot(coords[0][0]-coords.at(-1)[0],coords[0][1]-coords.at(-1)[1])<2;
+   const path=el('path',{d:coords.map((p,i)=>(i?'L':'M')+p[0]+' '+p[1]).join(' ')+(closed?' Z':''),stroke:d.color,'stroke-width':3.7,'stroke-linecap':'round','stroke-linejoin':'round',fill:closed?d.color+'25':'none'},resultArt);
+ });
+ $('status').textContent='✓ ОБЪЕКТ ВОССТАНОВЛЕН';
+}
+function openResult(){
+ if(!completionPending)return;
+ completionPending=false;
+ const d=data[level];
+ $('resNumber').textContent=String(level+1).padStart(2,'0')+' / '+String(data.length).padStart(2,'0');
+ $('resTitle').textContent=d.name;$('resTitle').style.color=d.color;
+ $('resPunch').textContent=d.punch;$('resDetail').textContent=d.detail;$('resDetail').hidden=!d.detail;
+ $('resProg').textContent='ВОССТАНОВЛЕНО '+done+' / '+data.length;
+ $('resBar').style.width=(done/data.length*100)+'%';
+ $('next').textContent=level===data.length-1?'Начать заново ↻':'Следующий объект →';
+ $('inlineResult').classList.add('visible');
+}
+$('next').onclick=()=>{if(level===data.length-1){level=0;done=0}else level++;render()};
+$('again').onclick=()=>{done=Math.min(done,level);render()};
+$('reset').onclick=()=>render();
+$('skip').onclick=()=>{level=(level+1)%data.length;render()};
+$('completeTest').onclick=()=>{
+ if(document.querySelector('.field').classList.contains('celebrating'))return;
+ if(completionPending)return;
+ // Test mode uses the exact same click/completion path as a real player.
+ while(nextPoint<flat.length&&!completionPending)select(nextPoint);
+};
+const area=document.querySelector('.drawarea');area.addEventListener('pointerdown',e=>{if(scale===1)return;drag={x:e.clientX,y:e.clientY,c:[...center],moved:false};area.setPointerCapture(e.pointerId)});area.addEventListener('pointermove',e=>{if(!drag)return;const rect=area.getBoundingClientRect();const dx=(e.clientX-drag.x)*(700/scale)/rect.width,dy=(e.clientY-drag.y)*(560/scale)/rect.height;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;center=[drag.c[0]-dx,drag.c[1]-dy];setView();area.classList.add('dragging')});area.addEventListener('pointerup',()=>{drag=null;area.classList.remove('dragging')});
+render();
+</script></body></html>
