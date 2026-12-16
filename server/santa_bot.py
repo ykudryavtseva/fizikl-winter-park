@@ -1,0 +1,175 @@
+"""Curated Telegram forwards -> public Santa gallery. Python 3.10+, standard library."""
+import json, os, re, sqlite3, threading, time, uuid
+from pathlib import Path
+from contextlib import contextmanager
+from urllib.request import Request, urlopen
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+class Store:
+    def __init__(self, path):
+        self.path = str(path)
+        with self.db() as db:
+            db.executescript("""CREATE TABLE IF NOT EXISTS posts(id TEXT PRIMARY KEY, source TEXT UNIQUE, author TEXT, text TEXT, status TEXT, updated REAL, notified INTEGER DEFAULT 0);
+            CREATE TABLE IF NOT EXISTS photos(post TEXT, name TEXT UNIQUE, file_id TEXT);
+            CREATE TABLE IF NOT EXISTS seen(key TEXT PRIMARY KEY);
+            CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT);""")
+    @contextmanager
+    def db(self):
+        db = sqlite3.connect(self.path)
+        db.row_factory = sqlite3.Row
+        try:
+            with db:
+                yield db
+        finally:
+            db.close()
+    def ingest(self, message, download):
+        chat = str(message['chat']['id'])
+        key = chat + ':' + str(message['message_id'])
+        source = chat + ':' + str(message.get('media_group_id', message['message_id']))
+        origin = message.get('forward_origin', {})
+        user = origin.get('sender_user', {})
+        author = ' '.join(filter(None, [user.get('first_name'), user.get('last_name')])) or origin.get('sender_user_name') or 'Участник команды'
+        text = message.get('caption', message.get('text', ''))[:12000]
+        photos = message.get('photo', [])
+        with self.db() as db:
+            if db.execute('SELECT 1 FROM seen WHERE key=?', (key,)).fetchone(): return
+            row = db.execute('SELECT * FROM posts WHERE source=?', (source,)).fetchone()
+            pid = row['id'] if row else uuid.uuid4().hex
+            name = None
+            if photos:
+                photo = photos[-1]
+                # One media asset may legitimately be forwarded in several reports.
+                name = uuid.uuid4().hex + '.jpg'
+                download(photo['file_id'], name)
+            if row:
+                combined = row['text']
+                if text and text not in combined.split('\n\n'): combined = (combined + '\n\n' + text).strip()
+                db.execute("UPDATE posts SET text=?,status='draft',updated=?,notified=0 WHERE id=?", (combined, time.time(), pid))
+            else:
+                db.execute("INSERT INTO posts VALUES(?,?,?,?,'draft',?,0)", (pid, source, author, text, time.time()))
+            if name: db.execute('INSERT INTO photos VALUES(?,?,?)', (pid, name, photo['file_id']))
+            db.execute('INSERT INTO seen VALUES(?)', (key,))
+    def pending(self):
+        with self.db() as db:
+            return [dict(r) for r in db.execute("SELECT * FROM posts WHERE status='draft' AND notified=0 AND updated<?", (time.time()-2,))]
+    def moderate(self, pid, status):
+        with self.db() as db:
+            return db.execute("UPDATE posts SET status=? WHERE id=? AND status='draft'", (status,pid)).rowcount > 0
+    def public(self):
+        with self.db() as db:
+            return [dict(id=r['id'],author=r['author'],text=r['text'],photos=[p[0] for p in db.execute('SELECT name FROM photos WHERE post=?', (r['id'],))]) for r in db.execute("SELECT * FROM posts WHERE status='published' ORDER BY updated DESC")]
+    def visible_photo(self, name):
+        with self.db() as db:
+            return bool(db.execute("SELECT 1 FROM photos JOIN posts ON posts.id=photos.post WHERE photos.name=? AND posts.status='published'", (name,)).fetchone())
+    def offset(self, value=None):
+        with self.db() as db:
+            if value is not None: db.execute("INSERT OR REPLACE INTO settings VALUES('offset',?)", (str(value),))
+            row = db.execute("SELECT value FROM settings WHERE key='offset'").fetchone()
+            return int(row[0]) if row else 0
+
+class Telegram:
+    def __init__(self, token, media): self.token, self.media = token, media
+    def call(self, method, **payload):
+        try:
+            req = Request('https://api.telegram.org/bot'+self.token+'/'+method, data=json.dumps(payload).encode(), headers={'Content-Type':'application/json'})
+            with urlopen(req, timeout=40) as response: result = json.load(response)
+            if not result.get('ok'): raise RuntimeError()
+            return result['result']
+        except Exception:
+            # Never log urllib exceptions: their URL contains the bot token.
+            raise RuntimeError('Telegram request failed') from None
+    def download(self, file_id, name):
+        info = self.call('getFile', file_id=file_id)
+        try:
+            with urlopen('https://api.telegram.org/file/bot'+self.token+'/'+info['file_path'], timeout=40) as response:
+                data = response.read(20*1024*1024+1)
+            if len(data)>20*1024*1024: raise ValueError()
+            (self.media/name).write_bytes(data)
+        except Exception: raise RuntimeError('Photo download failed') from None
+
+class Bot:
+    def __init__(self, store, api, admins): self.store,self.api,self.admins=store,api,set(admins)
+    def update(self, update):
+        callback = update.get('callback_query')
+        if callback:
+            if callback['from']['id'] not in self.admins or callback.get('message',{}).get('chat',{}).get('type')!='private': return
+            match = re.fullmatch(r'(pub|skip):([a-f0-9]{32})', callback.get('data',''))
+            if not match: return
+            status = 'published' if match[1]=='pub' else 'ignored'
+            changed = self.store.moderate(match[2],status)
+            self.api.call('answerCallbackQuery', callback_query_id=callback['id'], text=('Опубликовано' if status=='published' else 'Не публикуем') if changed else 'Уже обработано')
+            return
+        message = update.get('message',{})
+        if message.get('chat',{}).get('type')!='private': return
+        uid = message.get('from',{}).get('id')
+        if message.get('text')=='/whoami':
+            self.api.call('sendMessage',chat_id=message['chat']['id'],text='Ваш Telegram ID: '+str(uid))
+            return
+        if uid not in self.admins: return
+        if message.get('text','').startswith('/start'):
+            self.api.call('sendMessage',chat_id=message['chat']['id'],text='Перешли отчёт с фото и подписью. Фотоальбом пересылай целиком. Я подготовлю карточку для проверки. Публикация появится на общедоступном сайте парка. /hide ID — убрать опубликованную карточку.')
+            return
+        hide = re.fullmatch(r'/hide ([a-f0-9]{32})',message.get('text',''))
+        if hide:
+            with self.store.db() as db: db.execute("UPDATE posts SET status='ignored' WHERE id=?",(hide[1],))
+            self.api.call('sendMessage',chat_id=message['chat']['id'],text='Карточка скрыта из галереи.')
+            return
+        if not message.get('forward_origin'):
+            self.api.call('sendMessage',chat_id=message['chat']['id'],text='Перешли исходное сообщение через «Переслать», сохранив автора. Если Telegram скроет имя, укажу «Участник команды».')
+            return
+        if not message.get('photo') and not message.get('text'):
+            self.api.call('sendMessage',chat_id=message['chat']['id'],text='Пока поддерживаю текст и фотографии. Видео и документы не публикуются.')
+            return
+        self.store.ingest(message,self.api.download)
+    def flush(self):
+        for post in self.store.pending():
+            chat = int(post['source'].split(':')[0])
+            with self.store.db() as db: names=[r[0] for r in db.execute('SELECT name FROM photos WHERE post=?',(post['id'],))]
+            # Send a preview of the exact downloaded photos, not token-bearing URLs.
+            if names:
+                self.api.call('sendMediaGroup',chat_id=chat,media=[{'type':'photo','media':self.photo_file_id(post['id'], i)} for i in range(len(names))]) if len(names)>1 else self.api.call('sendPhoto',chat_id=chat,photo=self.photo_file_id(post['id'],0))
+            self.api.call('sendMessage',chat_id=chat,text=('Черновик · '+post['author']+'\n\n'+post['text'][:3000]+'\n\nФото: '+str(len(names))+'\nID: '+post['id']+'\nПосле подтверждения отчёт будет виден всем посетителям сайта.'),reply_markup={'inline_keyboard':[[{'text':'Опубликовать','callback_data':'pub:'+post['id']},{'text':'Не публиковать','callback_data':'skip:'+post['id']}]]})
+            with self.store.db() as db: db.execute('UPDATE posts SET notified=1 WHERE id=? AND updated=?',(post['id'],post['updated']))
+    def photo_file_id(self, pid, index):
+        with self.store.db() as db: return db.execute('SELECT file_id FROM photos WHERE post=?',(pid,)).fetchall()[index][0]
+
+def handler(store, media, origin):
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            path = self.path.split('?')[0]
+            if path=='/api/santa/posts':
+                body=json.dumps({'posts':store.public()},ensure_ascii=False).encode(); kind='application/json; charset=utf-8'
+            elif re.fullmatch(r'/api/santa/media/[a-f0-9]{32}\.jpg',path) and store.visible_photo(path.rsplit('/',1)[1]):
+                file=media/path.rsplit('/',1)[1]
+                if not file.is_file(): self.send_error(404); return
+                body=file.read_bytes();kind='image/jpeg'
+            else: self.send_error(404); return
+            self.send_response(200)
+            self.send_header('Content-Type',kind)
+            self.send_header('Access-Control-Allow-Origin',origin)
+            self.send_header('X-Content-Type-Options','nosniff')
+            self.send_header('Cache-Control','no-store')
+            self.send_header('Content-Length',str(len(body)))
+            self.end_headers();self.wfile.write(body)
+        def log_message(self, *args): pass
+    return Handler
+
+def main():
+    token=os.environ.get('SANTA_BOT_TOKEN','')
+    admins={int(x.strip()) for x in os.environ.get('SANTA_ADMIN_IDS','').split(',') if x.strip()}
+    if not token or not admins: raise SystemExit('Set SANTA_BOT_TOKEN and SANTA_ADMIN_IDS first.')
+    data=Path(os.environ.get('SANTA_DATA_DIR','./data')).resolve();data.mkdir(parents=True,exist_ok=True)
+    media=data/'media';media.mkdir(exist_ok=True)
+    store=Store(data/'santa.sqlite3');api=Telegram(token,media);bot=Bot(store,api,admins)
+    http=ThreadingHTTPServer((os.environ.get('SANTA_HOST','127.0.0.1'),int(os.environ.get('SANTA_PORT','8091'))),handler(store,media,os.environ.get('SANTA_ALLOW_ORIGIN','https://ykudryavtseva.github.io')))
+    threading.Thread(target=http.serve_forever,daemon=True).start()
+    print('Santa service started',flush=True)
+    while True:
+        try:
+            for update in api.call('getUpdates',offset=store.offset(),timeout=2,allowed_updates=['message','callback_query']):
+                bot.update(update);store.offset(update['update_id']+1)
+            bot.flush()
+        except Exception:
+            print('Telegram temporarily unavailable; retrying',flush=True);time.sleep(5)
+
+if __name__=='__main__': main()

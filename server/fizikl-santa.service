@@ -1,0 +1,16 @@
+[Unit]
+Description=Fizikl Santa Telegram gallery
+After=network-online.target
+[Service]
+User=fizikl-santa
+WorkingDirectory=/opt/fizikl-santa
+EnvironmentFile=/etc/fizikl-santa.env
+ExecStart=/usr/bin/python3 /opt/fizikl-santa/santa_bot.py
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/fizikl-santa
+[Install]
+WantedBy=multi-user.target
