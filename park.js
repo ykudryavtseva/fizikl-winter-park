@@ -67,8 +67,8 @@ for(let i=0;i<24;i++){let s=document.createElement('i');s.className='snow';s.sty
 document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){stopVoices();}});
 window.parkDemo={getState:()=>({x,y,mode,index,paused,steps:Math.floor(totalWalkDistance/.76),talking:talking()}),reset};
 const voice=new Audio('oleg-voice.mp3');
-const benchVoice=new Audio('oleg-bench.mp3');
-const stopVoice=new Audio('oleg-stop.mp3');
+const benchVoice=new Audio('oleg-bench.mp3?v=2');
+const stopVoice=new Audio('oleg-stop.mp3?v=2');
 stopVoice.preload='auto';stopVoice.volume=.85;
 function playStopVoice(){
  stopVoices();
