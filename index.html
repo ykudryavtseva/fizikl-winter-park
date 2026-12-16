@@ -17,6 +17,24 @@
 button.game-entry{cursor:pointer;white-space:nowrap}button.game-entry:disabled{cursor:default;border-style:dashed;color:#d4c3df}button.game-entry:disabled:hover{background:#20162eed}
 .game-entry{border-style:dashed}.game-entry:hover,.game-entry:focus-visible,button.game-entry:disabled{border-style:dashed}
 .step-counter{color:#e1c4f6;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums;padding:7px 10px;border:1px dashed #705381;border-radius:7px}
+/* Fit the illustrated map to both dimensions of a desktop window. */
+main{height:100svh;min-height:0;align-items:center;overflow:hidden}
+.viewport{width:min(100%,calc(100svh * 1.77683316));max-height:100svh;flex:none}
+.park{width:100%}
+.toolbar{position:absolute;left:1.2%;bottom:28%;z-index:25;display:flex;flex-direction:column;align-items:stretch;gap:8px;width:clamp(172px,14vw,220px);padding:12px;background:#1a1424e8;border:1px dashed #9976ad;border-radius:12px;box-shadow:0 6px 24px #0005;backdrop-filter:blur(8px)}
+.toolbar .hint{display:none}
+.toolbar .controls{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.toolbar #sound{grid-column:1/-1}
+.toolbar button.control{font-size:12px;line-height:1.3;padding:8px 7px;min-height:34px}
+.toolbar .step-counter{font-size:12px;padding:4px 6px;text-align:center}
+.toolbar .status{font-size:11px;text-align:center;line-height:1.3}
+.wish-location{left:32%;top:36%;width:35%;height:54%}
+.wish-location .game-entry{left:0;top:14%;transform:none}
+.dots-location .game-entry{left:30%;top:28%;transform:none}
+.bingo-location .game-entry{left:55%;top:46%}
+.santa-location .game-entry{left:64%;top:65%}
+@media(max-width:700px){.viewport{width:100%;max-height:100svh;overflow:auto}.park{width:max(1000px,calc(100svh * 1.77683316))}.toolbar{width:180px;padding:10px}}
+@media(min-width:701px) and (max-height:650px){.toolbar{gap:4px;padding:8px;width:172px}.toolbar button.control{min-height:30px;padding:6px}.toolbar .status{display:none}}
 </style>
 </head>
 <body><main>
@@ -40,8 +58,9 @@ button.game-entry{cursor:pointer;white-space:nowrap}button.game-entry:disabled{c
 <a class="game-entry" id="santa-entry" href="santa.html?v=2" aria-label="Читать отчёты Тайного Санты" aria-haspopup="dialog">Читать</a>
 </div>
 <img class="foreground-sign" src="park-v4.png" alt="Выжил (из ума) — развлекайся!" aria-hidden="true"><button class="actor" id="oleg" aria-label="Олег. Нажмите, чтобы услышать его реплику" type="button"><span class="sprite" id="sprite"></span></button>
+<aside class="toolbar" aria-label="Управление Олегом"><p class="hint">Наведи курсор на Олега. На телефоне — нажми на него.</p><div class="controls"><button class="control" id="sound" aria-pressed="false">Включить голос Олега</button><button class="control" id="pause" aria-pressed="false">Передохну</button><button class="control" id="home">Присяду</button></div><span class="step-counter" id="walk-steps">Олег находил: 0 шагов</span><span class="status" id="status">Олег отдыхает</span></aside>
 </div></div>
-<footer class="toolbar"><p class="hint">Наведи курсор на Олега. На телефоне — нажми на него.</p><div class="controls"><button class="control" id="sound" aria-pressed="false">Включить голос Олега</button><button class="control" id="pause" aria-pressed="false">Передохну</button><button class="control" id="home">Присяду</button></div><span class="step-counter" id="walk-steps">Олег находил: 0 шагов</span><span class="status" id="status">Олег отдыхает</span></footer>
+
 </main>
 <script src="park.js?v=6"></script>
 <dialog class="game-dialog" id="dots-dialog" aria-labelledby="dots-title">
