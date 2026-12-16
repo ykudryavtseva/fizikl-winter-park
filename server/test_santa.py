@@ -77,4 +77,39 @@ class ReactionTest(SantaTest):
         self.bot.update({'message':self.message(3,text='/hide '+pid)})
         with self.assertRaises(LookupError): self.store.react(pid,'a'*32,'🔥',True)
 
+class CollectionTest(SantaTest):
+    def command(self,text,mid=90):
+        msg=self.message(mid,text=text);del msg['forward_origin'];self.bot.update({'message':msg})
+    def test_collection_manual_done_restart_and_order(self):
+        self.command('/collect')
+        self.bot.update({'message':self.message(text='First')})
+        self.bot.update({'message':self.message(2,photo=[{'file_id':'pic'}])})
+        self.bot.update({'message':self.message(3,text='Last')})
+        self.age();self.assertEqual(self.store.pending(),[])
+        reopened=Store(self.store.path);self.assertIsNotNone(reopened.collection(7))
+        self.command('/done');draft=self.store.pending()[0]
+        self.assertEqual(draft['text'],'First\n\nLast')
+        self.assertIsNone(self.store.collection(7));self.callback(draft['id'])
+        self.assertEqual(len(self.store.public()),1);self.assertEqual(len(self.store.public()[0]['photos']),1)
+    def test_reject_other_author_and_cancel(self):
+        self.command('/collect');self.bot.update({'message':self.message(text='First')})
+        self.bot.update({'message':self.message(2,text='Other',forward_origin={'sender_user_name':'Different'})})
+        self.command('/cancel');self.age();self.assertEqual(self.store.pending(),[]);self.assertEqual(self.store.public(),[])
+        self.assertIsNone(self.store.collection(7))
+    def test_merge_existing_cards_keeps_photos_and_reactions(self):
+        ids=[]
+        for mid,kw in [(1,{'text':'First'}),(2,{'photo':[{'file_id':'pic'}]}),(3,{'text':'Last'})]:
+            self.bot.update({'message':self.message(mid,**kw)})
+        self.age();ids=[r['id'] for r in sorted(self.store.pending(),key=lambda r:r['source'])]
+        for pid in ids: self.callback(pid)
+        self.store.react(ids[0],'a'*32,'❤️',True);self.store.react(ids[1],'a'*32,'❤️',True)
+        self.store.merge(ids);self.assertEqual(self.store.public(),[])
+        draft=self.store.pending()[0];self.assertEqual(draft['text'],'First\n\nLast')
+        self.callback(draft['id']);post=self.store.public()[0]
+        self.assertEqual(len(post['photos']),1);self.assertEqual(post['reactions']['counts']['❤️'],1)
+    def test_merge_invalid_is_atomic(self):
+        self.bot.update({'message':self.message(text='First')});self.age();pid=self.store.pending()[0]['id']
+        with self.assertRaises(ValueError): self.store.merge([pid,'a'*32])
+        self.assertEqual(len(self.store.pending()),1)
+
 if __name__=='__main__': unittest.main()

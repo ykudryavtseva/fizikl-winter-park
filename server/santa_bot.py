@@ -16,7 +16,8 @@ class Store:
             CREATE TABLE IF NOT EXISTS photos(post TEXT, name TEXT UNIQUE, file_id TEXT);
             CREATE TABLE IF NOT EXISTS seen(key TEXT PRIMARY KEY);
             CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT);
-            CREATE TABLE IF NOT EXISTS reactions(post TEXT,visitor TEXT,emoji TEXT,PRIMARY KEY(post,visitor,emoji));""")
+            CREATE TABLE IF NOT EXISTS reactions(post TEXT,visitor TEXT,emoji TEXT,PRIMARY KEY(post,visitor,emoji));
+            CREATE TABLE IF NOT EXISTS collections(chat TEXT PRIMARY KEY,source TEXT);""")
     @contextmanager
     def db(self):
         db = sqlite3.connect(self.path)
@@ -26,10 +27,10 @@ class Store:
                 yield db
         finally:
             db.close()
-    def ingest(self, message, download):
+    def ingest(self, message, download, collection=None):
         chat = str(message['chat']['id'])
         key = chat + ':' + str(message['message_id'])
-        source = chat + ':' + str(message.get('media_group_id', message['message_id']))
+        source = collection or chat + ':' + str(message.get('media_group_id', message['message_id']))
         origin = message.get('forward_origin', {})
         user = origin.get('sender_user', {})
         author = ' '.join(filter(None, [user.get('first_name'), user.get('last_name')])) or origin.get('sender_user_name') or 'Участник команды'
@@ -38,6 +39,8 @@ class Store:
         with self.db() as db:
             if db.execute('SELECT 1 FROM seen WHERE key=?', (key,)).fetchone(): return
             row = db.execute('SELECT * FROM posts WHERE source=?', (source,)).fetchone()
+            if collection and row and row['author'] != author:
+                raise ValueError('Different author')
             pid = row['id'] if row else uuid.uuid4().hex
             name = None
             if photos:
@@ -52,7 +55,42 @@ class Store:
             else:
                 db.execute("INSERT INTO posts VALUES(?,?,?,?,'draft',?,0)", (pid, source, author, text, time.time()))
             if name: db.execute('INSERT INTO photos VALUES(?,?,?)', (pid, name, photo['file_id']))
+            if collection: db.execute("UPDATE posts SET status='collecting' WHERE id=?",(pid,))
             db.execute('INSERT INTO seen VALUES(?)', (key,))
+    def collection(self, chat):
+        with self.db() as db:
+            row=db.execute('SELECT source FROM collections WHERE chat=?',(str(chat),)).fetchone()
+            return row[0] if row else None
+    def start_collection(self, chat):
+        with self.db() as db:
+            db.execute('INSERT OR IGNORE INTO collections VALUES(?,?)',(str(chat),str(chat)+':bundle:'+uuid.uuid4().hex))
+    def finish_collection(self, chat, cancel=False):
+        source=self.collection(chat)
+        if not source: return False
+        with self.db() as db:
+            row=db.execute('SELECT id FROM posts WHERE source=?',(source,)).fetchone()
+            if not row and not cancel: return False
+            db.execute("UPDATE posts SET status=?,notified=0,updated=? WHERE source=?",('ignored' if cancel else 'draft',time.time()-3,source))
+            db.execute('DELETE FROM collections WHERE chat=?',(str(chat),))
+            return True
+    def merge(self, ids):
+        if len(ids)<2 or len(ids)>20 or len(set(ids))!=len(ids) or any(not re.fullmatch(r'[a-f0-9]{32}',x) for x in ids):
+            raise ValueError('Invalid IDs')
+        with self.db() as db:
+            db.execute('BEGIN IMMEDIATE')
+            rows=[db.execute('SELECT * FROM posts WHERE id=?',(pid,)).fetchone() for pid in ids]
+            if any(not row or row['status']=='collecting' for row in rows) or len({row['author'] for row in rows})!=1:
+                raise ValueError('Reports must have the same author')
+            text='\n\n'.join(row['text'] for row in rows if row['text'])
+            if len(text)>12000: raise ValueError('Report too long')
+            target=ids[0]
+            for pid in ids[1:]:
+                db.execute('UPDATE photos SET post=? WHERE post=?',(target,pid))
+                db.execute('INSERT OR IGNORE INTO reactions SELECT ?,visitor,emoji FROM reactions WHERE post=?',(target,pid))
+                db.execute('DELETE FROM reactions WHERE post=?',(pid,))
+                db.execute("UPDATE posts SET status='ignored' WHERE id=?",(pid,))
+            db.execute("UPDATE posts SET text=?,status='draft',notified=0,updated=? WHERE id=?",(text,time.time()-3,target))
+            return target
     def pending(self):
         with self.db() as db:
             return [dict(r) for r in db.execute("SELECT * FROM posts WHERE status='draft' AND notified=0 AND updated<?", (time.time()-2,))]
@@ -126,8 +164,28 @@ class Bot:
             self.api.call('sendMessage',chat_id=message['chat']['id'],text='Ваш Telegram ID: '+str(uid))
             return
         if uid not in self.admins: return
-        if message.get('text','').startswith('/start'):
-            self.api.call('sendMessage',chat_id=message['chat']['id'],text='Перешли отчёт с фото и подписью. Фотоальбом пересылай целиком. Я подготовлю карточку для проверки. Публикация появится на общедоступном сайте парка. /hide ID — убрать опубликованную карточку.')
+        chat=message['chat']['id']
+        command=message.get('text','') if not message.get('forward_origin') else ''
+        keyboard={'keyboard':[[{'text':'Собрать отчёт'}],[{'text':'Готово'},{'text':'Отмена'}]],'resize_keyboard':True}
+        def reply(text): self.api.call('sendMessage',chat_id=chat,text=text,reply_markup=keyboard)
+        if command.startswith('/start'):
+            reply('Для одного сообщения просто перешли отчёт. Для нескольких нажми «Собрать отчёт», перешли текст, фото и дополнения одного участника, затем нажми «Готово». После проверки можно опубликовать общую карточку. /merge ID1 ID2 ID3 объединяет уже созданные карточки в указанном порядке. /hide ID скрывает отчёт.')
+            return
+        if command in ('/collect','Собрать отчёт'):
+            self.store.start_collection(chat)
+            reply('Собираю один отчёт. Перешли все сообщения одного участника, затем нажми «Готово». Публикации пока не будет.')
+            return
+        if command in ('/done','Готово'):
+            if self.store.finish_collection(chat): reply('Отчёт собран. Сейчас покажу общий черновик.')
+            else: reply('Пока нечего собирать. Нажми «Собрать отчёт» и перешли сообщения.')
+            return
+        if command in ('/cancel','Отмена'):
+            self.store.finish_collection(chat,cancel=True);reply('Сборка отменена. Ничего не опубликовано.')
+            return
+        if command.startswith('/merge '):
+            try:
+                self.store.merge(command.split()[1:]);reply('Карточки объединены в черновик. Проверь его перед публикацией. Прежние карточки скрыты.')
+            except ValueError: reply('Не получилось объединить. Нужны от 2 до 20 разных ID карточек одного автора в нужном порядке.')
             return
         hide = re.fullmatch(r'/hide ([a-f0-9]{32})',message.get('text',''))
         if hide:
@@ -140,15 +198,24 @@ class Bot:
         if not message.get('photo') and not message.get('text'):
             self.api.call('sendMessage',chat_id=message['chat']['id'],text='Пока поддерживаю текст и фотографии. Видео и документы не публикуются.')
             return
-        self.store.ingest(message,self.api.download)
+        try:
+            collection=self.store.collection(chat)
+            self.store.ingest(message,self.api.download,collection)
+            if collection: reply('Добавлено в отчёт. Перешли продолжение или нажми «Готово».')
+        except ValueError:
+            reply('Это сообщение другого автора. Заверши текущий отчёт кнопкой «Готово» или отмени сборку.')
     def flush(self):
         for post in self.store.pending():
             chat = int(post['source'].split(':')[0])
             with self.store.db() as db: names=[r[0] for r in db.execute('SELECT name FROM photos WHERE post=?',(post['id'],))]
             # Send a preview of the exact downloaded photos, not token-bearing URLs.
-            if names:
-                self.api.call('sendMediaGroup',chat_id=chat,media=[{'type':'photo','media':self.photo_file_id(post['id'], i)} for i in range(len(names))]) if len(names)>1 else self.api.call('sendPhoto',chat_id=chat,photo=self.photo_file_id(post['id'],0))
-            self.api.call('sendMessage',chat_id=chat,text=('Черновик · '+post['author']+'\n\n'+post['text'][:3000]+'\n\nФото: '+str(len(names))+'\nID: '+post['id']+'\nПосле подтверждения отчёт будет виден всем посетителям сайта.'),reply_markup={'inline_keyboard':[[{'text':'Опубликовать','callback_data':'pub:'+post['id']},{'text':'Не публиковать','callback_data':'skip:'+post['id']}]]})
+            for start in range(0,len(names),10):
+                batch=[self.photo_file_id(post['id'],i) for i in range(start,min(start+10,len(names)))]
+                if len(batch)>1: self.api.call('sendMediaGroup',chat_id=chat,media=[{'type':'photo','media':fid} for fid in batch])
+                elif batch: self.api.call('sendPhoto',chat_id=chat,photo=batch[0])
+            for start in range(0,len(post['text']),3500):
+                self.api.call('sendMessage',chat_id=chat,text=post['text'][start:start+3500])
+            self.api.call('sendMessage',chat_id=chat,text=('Черновик · '+post['author']+'\n\nФото: '+str(len(names))+'\nID: '+post['id']+'\nПосле подтверждения отчёт будет виден всем посетителям сайта.'),reply_markup={'inline_keyboard':[[{'text':'Опубликовать','callback_data':'pub:'+post['id']},{'text':'Не публиковать','callback_data':'skip:'+post['id']}]]})
             with self.store.db() as db: db.execute('UPDATE posts SET notified=1 WHERE id=? AND updated=?',(post['id'],post['updated']))
     def photo_file_id(self, pid, index):
         with self.store.db() as db: return db.execute('SELECT file_id FROM photos WHERE post=?',(pid,)).fetchall()[index][0]

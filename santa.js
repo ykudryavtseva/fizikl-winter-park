@@ -3,6 +3,15 @@
 const state=document.getElementById('state'),posts=document.getElementById('posts'),retry=document.getElementById('retry'),photo=document.getElementById('photo');
 if(window.self!==window.top)document.getElementById('back').hidden=true;
 document.getElementById('close').onclick=()=>photo.close();
+let album=[],photoIndex=0;
+function showPhoto(index){photoIndex=(index+album.length)%album.length;document.getElementById('large').src=album[photoIndex];document.getElementById('photo-position').textContent=(photoIndex+1)+' / '+album.length;document.getElementById('photo-prev').hidden=album.length<2;document.getElementById('photo-next').hidden=album.length<2;}
+document.getElementById('photo-prev').onclick=()=>showPhoto(photoIndex-1);
+document.getElementById('photo-next').onclick=()=>showPhoto(photoIndex+1);
+photo.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();showPhoto(photoIndex-1);}if(e.key==='ArrowRight'){e.preventDefault();showPhoto(photoIndex+1);}});
+let layoutQueued=false;
+function requestLayout(){if(layoutQueued)return;layoutQueued=true;requestAnimationFrame(()=>{layoutQueued=false;const gap=22,width=posts.clientWidth;if(!width)return;const columns=Math.max(1,Math.min(3,Math.floor((width+gap)/342))),cardWidth=(width-gap*(columns-1))/columns,heights=Array(columns).fill(0);posts.classList.add('masonry');for(const card of posts.children){card.style.width=cardWidth+'px';const col=heights.indexOf(Math.min(...heights));card.style.left=(col*(cardWidth+gap))+'px';card.style.top=heights[col]+'px';heights[col]+=card.getBoundingClientRect().height+gap;}posts.style.height=Math.max(0,Math.max(0,...heights)-gap)+'px';});}
+const observer=new ResizeObserver(requestLayout);observer.observe(posts);
+window.addEventListener('resize',requestLayout);
 const base=String(window.SANTA_API_BASE||'').replace(/\/$/,'');
 const emojis=['❤️','🎉','😁','🎄','🥰','😂','🔥'];
 let visitor='';
@@ -22,7 +31,7 @@ paint();if(!visitor)message.textContent='Разреши сохранение д�
 }
 function element(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
 async function load(){
-posts.replaceChildren();retry.hidden=true;state.hidden=false;
+for(const card of posts.children)observer.unobserve(card);posts.replaceChildren();posts.style.height="0px";retry.hidden=true;state.hidden=false;
 if(!base){state.textContent='Санта ещё в пути. Скоро здесь появятся первые отчёты команды.';return;}
 try{
 const origin=new URL(base);if(origin.protocol!=='https:'||origin.username||origin.password)throw Error('Invalid API origin');
@@ -32,8 +41,8 @@ const data=await response.json();if(!Array.isArray(data.posts))throw Error('Inva
 for(const post of data.posts){
 if(typeof post.author!=='string'||typeof post.text!=='string'||!Array.isArray(post.photos))continue;
 const card=element('article','card');const names=post.photos.filter(n=>/^[a-f0-9]{32}\.jpg$/.test(n));
-if(names.length){const strip=element('div','photos');for(const name of names){const src=base+'/api/santa/media/'+name,button=element('button');button.type='button';button.setAttribute('aria-label','Увеличить фото подарка');const img=element('img');img.src=src;img.alt='Подарок · '+post.author;img.loading='lazy';button.append(img);button.onclick=()=>{document.getElementById('large').src=src;photo.showModal();};strip.append(button);}card.append(strip);if(names.length>1)card.append(element('p','count',names.length+' фото · листай в сторону'));}
-const copy=element('div','copy');copy.append(element('h2','author',post.author),element('p','text',post.text));card.append(copy);addReactions(card,post);posts.append(card);
+if(names.length){const strip=element('div','photos album-'+Math.min(names.length,4));const urls=names.map(name=>base+'/api/santa/media/'+name);for(const [i,src] of urls.slice(0,4).entries()){const button=element('button');button.type='button';button.setAttribute('aria-label','Открыть фото '+(i+1)+' из '+names.length);const img=element('img');img.src=src;img.alt='Подарок · '+post.author;img.loading='lazy';img.addEventListener('load',requestLayout);button.append(img);if(i===3&&names.length>4)button.append(element('span','more-photos','+'+(names.length-4)));button.onclick=()=>{album=urls;showPhoto(i);photo.showModal();};strip.append(button);}card.append(strip);}
+const copy=element('div','copy');copy.append(element('h2','author',post.author),element('p','text',post.text));card.append(copy);addReactions(card,post);posts.append(card);observer.observe(card);requestLayout();
 }
 state.hidden=posts.children.length>0;if(!state.hidden)state.textContent='Первые посылки ещё распаковывают. Загляни чуть позже.';
 }catch{state.textContent='Не удалось открыть отчёты. Попробуем ещё раз?';retry.hidden=false;}
