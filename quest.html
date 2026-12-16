@@ -116,6 +116,15 @@ pre.code span:before{counter-increment:l;content:counter(l);display:inline-block
 .winpic{max-width:520px;margin:20px auto 0}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .hard-invite{margin:20px 0 24px;text-align:left;border-color:#a47be0;background:linear-gradient(125deg,#47236b99,#1a0b32cc)}.hard-invite .kicker{margin-top:0}.hard-invite h2{font:700 clamp(21px,3vw,28px)/1.2 Unbounded,sans-serif;margin:10px 0}.hard-invite p{max-width:76ch;color:var(--text);margin:0 0 18px;font-size:16px;line-height:1.55}.hard-invite .btn{min-height:48px}
+/* Comfortable field spacing and an inset dropdown chevron. */
+select{appearance:none;-webkit-appearance:none;min-height:48px;padding:12px 46px 12px 16px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23eee5ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;background-size:16px}
+.findings-form{display:grid;gap:20px;margin-top:24px;padding:4px 5px 8px;max-width:530px}
+.findings-form .prow{display:block}
+.findings-form label{display:grid;gap:8px;font-size:15px;line-height:1.4}
+.grid4{gap:20px;margin-top:20px;padding:4px 5px 8px}
+.grid4 .prow{gap:16px}
+select:focus-visible{outline-offset:3px}
+@media(forced-colors:active){select{appearance:auto;background-image:none}}
 </style>
 </head>
 <body>
@@ -380,7 +389,8 @@ const NORMAL_TASKS=[
  const people=["Аналитик","Дизайнер","Куратор","Тестировщик","Маркетолог"],items=["Флешка","Кружка","Скотч","Ключ","Батарейка"],sol={Аналитик:"Флешка",Дизайнер:"Кружка",Куратор:"Ключ",Тестировщик:"Скотч",Маркетолог:"Батарейка"};
  const clues=el("ol","clues");["Дизайнер нашёл кружку.","Батарейку не находили ни Аналитик, ни Куратор, ни Тестировщик.","Тестировщику не достались ни ключ, ни флешка.","Куратор не находил флешку."].forEach(t=>clues.append(el("li",null,t)));
  body.append(el("p","hint2","У каждого одна находка. Все пять предметов распределены, повторов нет."),clues);const rows=[];
- for(const person of people){const row=el("div","prow"),label=el("label",null,person),select=el("select");select.setAttribute("aria-label",person+": находка");select.append(new Option("— Находка —",""));items.forEach(v=>select.append(new Option(v,v)));label.append(select);row.append(label);body.append(row);rows.push([person,select]);}
+ const form=el("div","findings-form");body.append(form);
+ for(const person of people){const row=el("div","prow"),label=el("label",null,person),select=el("select");select.setAttribute("aria-label",person+": находка");select.append(new Option("— Находка —",""));items.forEach(v=>select.append(new Option(v,v)));label.append(select);row.append(label);form.append(row);rows.push([person,select]);}
  return{check(){if(rows.some(([,s])=>!s.value)){api.fail("Выберите находку для каждого сотрудника.");return}if(new Set(rows.map(([,s])=>s.value)).size<people.length){api.fail("Находки не повторяются: каждому достался свой предмет.");return}if(rows.every(([p,s])=>s.value===sol[p])){rows.forEach(([,s])=>s.disabled=true);api.ok()}else api.fail("Не всё совпало. Проверьте показания и исключите уже распределённые предметы.")}};
  }},
 {...ORIGINAL_TASKS[2],title:"Сырники на Питоне",desc:"Куратор прислал рецепт в виде кода. Найдите опечатку в одном русском слове. Выполнять программу не нужно.",intro:["vika","Куратор уверяет, что код проверен. А вот орфографию проверить забыл. Найдите слово с ошибкой."],hints:["Ищите обычную орфографическую ошибку в русском слове, а не ошибку программирования.","Посмотрите на названия ингредиентов в словаре ingredients.","«Тварог» написано неправильно. Правильно — «творог»."],
