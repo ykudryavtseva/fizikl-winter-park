@@ -62,11 +62,22 @@ actor.addEventListener('focus',()=>{if(actor.matches(':focus-visible')){focus=tr
 actor.addEventListener('blur',()=>focus=false);
 actor.addEventListener('click',()=>{until=performance.now()+2800;playVoice(true);});
 document.getElementById('pause').addEventListener('click',e=>{paused=!paused;e.currentTarget.setAttribute('aria-pressed',String(paused));e.currentTarget.textContent=paused?'Продолжить прогулку':'Остановить Олега';});
-document.getElementById('home').addEventListener('click',()=>{reset();hover=false;focus=false;until=0;});
+document.getElementById('home').addEventListener('click',()=>{reset();hover=false;focus=false;until=0;playBenchVoice();});
 for(let i=0;i<24;i++){let s=document.createElement('i');s.className='snow';s.style.left=(i*41.7%100)+'%';s.style.top='-10px';s.style.animationDuration=(9+i%9)+'s';s.style.animationDelay=(-i*1.6)+'s';document.getElementById('park').append(s);}
-document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){voice.pause();voicePlaying=false;}});
+document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){stopVoices();}});
 window.parkDemo={getState:()=>({x,y,mode,index,paused,steps:Math.floor(totalWalkDistance/.76),talking:talking()}),reset};
 const voice=new Audio('oleg-voice.mp3');
+const benchVoice=new Audio('oleg-bench.mp3');
+benchVoice.preload='auto';benchVoice.volume=.85;
+function stopVoices(){voice.pause();benchVoice.pause();voicePlaying=false;}
+function playBenchVoice(){
+ stopVoices();
+ if(gameOpen||!soundEnabled)return;
+ benchVoice.currentTime=0;voicePlaying=true;
+ benchVoice.play().catch(()=>{voicePlaying=false;});
+}
+benchVoice.addEventListener('ended',()=>voicePlaying=false);
+benchVoice.addEventListener('error',()=>voicePlaying=false);
 voice.preload='auto';voice.volume=.85;
 const soundButton=document.getElementById('sound');
 let soundEnabled=false,voicePlaying=false,lastVoice=-Infinity;
@@ -81,8 +92,9 @@ voice.play().catch(()=>{voicePlaying=false;soundEnabled=false;lastVoice=-Infinit
 voice.addEventListener('ended',()=>voicePlaying=false);
 voice.addEventListener('error',()=>{voicePlaying=false;soundEnabled=false;soundLabel();});
 soundButton.addEventListener('click',()=>{
-if(soundEnabled){soundEnabled=false;voice.pause();voicePlaying=false;soundLabel();}
-else{lastVoice=-Infinity;playVoice(true);}
+soundEnabled=!soundEnabled;
+if(!soundEnabled)stopVoices();
+soundLabel();
 });
 requestAnimationFrame(tick);
 
@@ -92,5 +104,5 @@ requestAnimationFrame(tick);
 document.addEventListener('park:game',event=>{
  gameOpen=event.detail.open;
  last=0;
- if(gameOpen){voice.pause();voicePlaying=false;hover=false;focus=false;until=0;}
+ if(gameOpen){stopVoices();hover=false;focus=false;until=0;}
 });
