@@ -55,7 +55,7 @@
     <button class="btn" id="next">Следующий объект →</button>
     <button class="btn alt" id="again">Собрать еще раз</button>
   </div>
-</div><div class="box progress-box"><span class="smallcaps">ПРОГРЕСС ВОССТАНОВЛЕНИЯ</span><div class="stat" style="margin-top:13px"><span class="counter" id="progress">0/8</span><span>объектов</span></div><div class="meter"><div id="bar" style="width:0%"></div></div><div class="levels" id="levels"></div></div><div class="box"><h2>Инструкция</h2><p>Нажимай на саму точку или на ее номер рядом. Иди по порядку от 1 до отмеченного финиша. Текущая точка выделена лаймовым цветом. Для увеличения используй + / −.</p><button class="btn alt" id="reset" style="width:100%;margin-top:6px">Сбросить текущий рисунок</button></div><div class="box"><div class="smallcaps">ТЕСТОВЫЙ РЕЖИМ</div><p>Для проверки результата можно собрать все точки одной кнопкой, без ручных кликов. Или перейти к другому уровню.</p><button class="btn" id="completeTest" style="width:100%;margin-bottom:10px">⚡ Собрать все точки</button><button class="btn alt" id="skip" style="width:100%">Посмотреть следующий уровень →</button></div></aside></section><div class="endfoot">ФИЗИКЛ © 2026 · ТЕСТОВЫЙ ДРОП / РЕЗУЛЬТАТ БЕЗ ПОПАПА / РЕЗУЛЬТАТЫ СОХРАНЯЮТСЯ ТОЛЬКО В ЭТОЙ ВКЛАДКЕ</div></main><script>
+</div><div class="box progress-box"><span class="smallcaps">ПРОГРЕСС ВОССТАНОВЛЕНИЯ</span><div class="stat" style="margin-top:13px"><span class="counter" id="progress">0/8</span><span>объектов</span></div><div class="meter"><div id="bar" style="width:0%"></div></div><div class="levels" id="levels"></div></div><div class="box"><h2>Инструкция</h2><p>Нажимай на саму точку или на ее номер рядом. Иди по порядку от 1 до отмеченного финиша. Текущая точка выделена лаймовым цветом. Для увеличения используй + / −.</p><button class="btn alt" id="reset" style="width:100%;margin-top:6px">Сбросить текущий рисунок</button></div></aside></section><div class="endfoot">ФИЗИКЛ © 2026 · Прогресс сохраняется до закрытия вкладки</div></main><script>
 const shape=s=>s.trim().split(/\s+/).map(pair=>pair.split(',').map(Number));
 const data=[
  {name:'ГАНТЕЛЬ',punch:'Технически ты только что поработал с весом.',detail:'',strokes:[
@@ -264,13 +264,6 @@ function openResult(){
 $('next').onclick=()=>{if(level===data.length-1){level=0;done=0}else level++;render()};
 $('again').onclick=()=>{done=Math.min(done,level);render()};
 $('reset').onclick=()=>render();
-$('skip').onclick=()=>{level=(level+1)%data.length;render()};
-$('completeTest').onclick=()=>{
- if(document.querySelector('.field').classList.contains('celebrating'))return;
- if(completionPending)return;
- // Test mode uses the exact same click/completion path as a real player.
- while(nextPoint<flat.length&&!completionPending)select(nextPoint);
-};
 const area=document.querySelector('.drawarea');area.addEventListener('pointerdown',e=>{if(scale===1)return;drag={x:e.clientX,y:e.clientY,c:[...center],moved:false};area.setPointerCapture(e.pointerId)});area.addEventListener('pointermove',e=>{if(!drag)return;const rect=area.getBoundingClientRect();const dx=(e.clientX-drag.x)*(700/scale)/rect.width,dy=(e.clientY-drag.y)*(560/scale)/rect.height;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;center=[drag.c[0]-dx,drag.c[1]-dy];setView();area.classList.add('dragging')});area.addEventListener('pointerup',()=>{drag=null;area.classList.remove('dragging')});
 render();
 </script></body></html>
