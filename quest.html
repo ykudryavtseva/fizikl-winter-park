@@ -115,6 +115,7 @@ pre.code span:before{counter-increment:l;content:counter(l);display:inline-block
 .wish .bub{min-height:0}
 .winpic{max-width:520px;margin:20px auto 0}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.hard-invite{margin:20px 0 24px;text-align:left;border-color:#a47be0;background:linear-gradient(125deg,#47236b99,#1a0b32cc)}.hard-invite .kicker{margin-top:0}.hard-invite h2{font:700 clamp(21px,3vw,28px)/1.2 Unbounded,sans-serif;margin:10px 0}.hard-invite p{max-width:76ch;color:var(--text);margin:0 0 18px;font-size:16px;line-height:1.55}.hard-invite .btn{min-height:48px}
 </style>
 </head>
 <body>
@@ -294,7 +295,7 @@ const ORIGINAL_TASKS=[
   win:["vika","Маршрут восстановлен, шифр сломан!"],
   hints:["Начните с того, без чего приложением не воспользуешься. Язык выбирают раньше, чем ставят цель.","Ключ шифра — номер шага «Выбрать язык» в правильном маршруте.","Возьмите первую букву шифра и отсчитайте это число букв назад по алфавиту. Это и есть первая буква слова."],
   build(body,api){
-    const STEPS=["Скачать приложение","Зарегистрироваться","Выбрать язык","Задать цель","Заполнить стартовую анкету","Начать пользоваться приложением"];
+    const STEPS=["Скачать приложение","Зарегистрироваться","Выбрать язык","Задать цель","Заполнить стартовую анкету","Внести первый приём пищи"];
     const order=[3,0,5,2,4,1].map(i=>STEPS[i]);
     body.append(el("p","hint2","Нажмите на две карточки, чтобы поменять их местами."));
     const host=el("div","list");body.append(host);
@@ -390,8 +391,8 @@ const NORMAL_TASKS=[
  function check(){if(solved)return;if(["тварог","творог"].includes(norm(input.value))){solved=true;input.disabled=true;api.ok();api.msg("Верно: «тварог» → «творог». Рецепт спасён, слово пароля найдено.")}else api.fail("Не та опечатка. Проверяем русские слова — синтаксис Питона трогать не надо.")}
  input.addEventListener("keydown",e=>{if(e.key==="Enter")check()});return{check};
  }},
-{...ORIGINAL_TASKS[3],win:["vika","Маршрут восстановлен! Ещё одно слово у нас."],title:"Маршрут участника",desc:"Восстановите пять шагов нового участника. Правильный маршрут даст следующий фрагмент пароля.",intro:["oleg","Куратор снова всё перемешал. Восстановим пять шагов участника по порядку."],hints:["Сначала нужно скачать приложение.","После скачивания зарегистрируйтесь. В этом маршруте сначала задают цель, а затем заполняют стартовую анкету.","Скачать приложение → Зарегистрироваться → Задать цель → Заполнить стартовую анкету → Начать пользоваться приложением."],
- build(body,api){const steps=["Скачать приложение","Зарегистрироваться","Задать цель","Заполнить стартовую анкету","Начать пользоваться приложением"],order=[steps[3],steps[0],steps[4],steps[2],steps[1]];body.append(el("p","hint2","Нажмите две карточки, чтобы поменять их местами."));const host=el("div","list");body.append(host);const sw=makeSwap(host,order,x=>x);return{check(){if(order.every((x,i)=>x===steps[i])){sw.lock();api.ok()}else api.fail("Начните со скачивания приложения. Остальные шаги идут после него.")}};
+{...ORIGINAL_TASKS[3],win:["vika","Маршрут восстановлен! Ещё одно слово у нас."],title:"Маршрут участника",desc:"Восстановите пять шагов нового участника. Правильный маршрут даст следующий фрагмент пароля.",intro:["oleg","Куратор снова всё перемешал. Восстановим пять шагов участника по порядку."],hints:["Сначала нужно скачать приложение.","После скачивания зарегистрируйтесь. В этом маршруте сначала задают цель, а затем заполняют стартовую анкету.","Скачать приложение → Зарегистрироваться → Задать цель → Заполнить стартовую анкету → Внести первый приём пищи."],
+ build(body,api){const steps=["Скачать приложение","Зарегистрироваться","Задать цель","Заполнить стартовую анкету","Внести первый приём пищи"],order=[steps[3],steps[0],steps[4],steps[2],steps[1]];body.append(el("p","hint2","Нажмите две карточки, чтобы поменять их местами."));const host=el("div","list");body.append(host);const sw=makeSwap(host,order,x=>x);return{check(){if(order.every((x,i)=>x===steps[i])){sw.lock();api.ok()}else api.fail("Начните со скачивания приложения. Остальные шаги идут после него.")}};
  }},
  ORIGINAL_TASKS[4]
 ];
@@ -405,9 +406,9 @@ function startHard(){chooseMode('hard');go(0)}
 function normalRoute(){chooseMode('normal');go(S.step)}
 function renderHardIntro(){
  const sc=$("#screen");sc.replaceChildren();const w=el("div","scene");
- w.append(el("div","kicker","ЗАПИСКИ ЧЁРНОГО КУРАТОРА / ХАРД"),el("h1",null,"Подглядеть. <span>И проверить себя.</span>"),el("p","sub","Поздравление уже спасено. Но в хранилище нашлись записки Чёрного куратора — черновики, по которым он шифровал поздравление. Разберёте их без поблажек?"));
+ w.append(el("div","kicker","ЗАПИСКИ ЧЁРНОГО КУРАТОРА / ХАРД"),el("h1",null,"Сложный режим. <span>Проверим себя?</span>"),el("p","sub","Поздравление уже спасено. Но в хранилище нашлись записки Чёрного куратора — черновики, по которым он шифровал поздравление. Разберёте их без поблажек?"));
  const box=el("section","glass task");box.append(el("p",null,"Три задания: журналы с часовыми поясами, полная логическая сетка и маршрут с шифром. Подсказки остаются рядом. Обычный квест уже пройден — его результат сохранён."));
- const row=el("div","row"),start=el("button","btn",S.got.some(Boolean)?"Продолжить разбор":"Подглядеть записки"),back=el("button","btn ghost","К поздравлению");start.type=back.type="button";start.onclick=()=>{const f=S.got.findIndex(x=>!x);go(f<0?4:f+1)};back.onclick=normalRoute;row.append(start,back);box.append(row);w.append(box);sc.append(w);say("cur","Так. Кто разрешил трогать мои черновики? Ладно. Проверим, насколько вы умные.");
+ const row=el("div","row"),start=el("button","btn",S.got.some(Boolean)?"Продолжить сложный режим":"Начать сложный режим"),back=el("button","btn ghost","К поздравлению");start.type=back.type="button";start.onclick=()=>{const f=S.got.findIndex(x=>!x);go(f<0?4:f+1)};back.onclick=normalRoute;row.append(start,back);box.append(row);w.append(box);sc.append(w);say("cur","Так. Кто разрешил трогать мои черновики? Ладно. Проверим, насколько вы умные.");
 }
 function renderHardWin(){
  const sc=$("#screen");sc.replaceChildren();const w=el("div","scene win");w.append(el("div","kicker","ХАРД ПРОЙДЕН / 3 ИЗ 3"),el("h1",null,"Записки <span>расшифрованы.</span>"),el("p","sub","Часовые пояса, улики и шифр — всё сошлось. Чёрному куратору придётся придумать защиту посложнее."));const row=el("div","row"),again=el("button","btn","Разобрать заново"),back=el("button","btn ghost","К поздравлению");again.type=back.type="button";again.onclick=resetAll;back.onclick=normalRoute;row.append(again,back);w.append(row);sc.append(w);say("oleg","Вот теперь можно официально сказать: выжил из ума — развлекайся!");burst();
@@ -518,8 +519,10 @@ function renderWin(){
    <div class="wish"><div class="avatar" style="background-image:var(--img-cur);background-size:210%;background-position:50% 12%;border-color:var(--pink)"></div><div class="bub"><b style="color:var(--pink)">ЧЁРНЫЙ КУРАТОР</b>${g.cur}</div></div>
   </div><div class="row" style="justify-content:center"></div>`;
   const b=el("button","btn ghost","Пройти заново");b.type="button";b.onclick=resetAll;$(".row",w).append(b);
-  const hard=el("button","btn","Подглядеть записки · Хард");hard.type="button";hard.onclick=startHard;$(".row",w).append(hard);
-  const note=el("p","sub","В хранилище нашлись черновики Чёрного куратора. Три сложных задания — для тех, кому мало. Результат обычной игры сохранится.");w.append(note);
+  const hardBox=el("section","hard-invite glass");
+  hardBox.append(el("div","kicker","ДОПОЛНИТЕЛЬНЫЙ ВЫЗОВ"),el("h2",null,"Хочешь сложнее?"),el("p",null,"В хранилище нашлись записки Чёрного куратора — черновики, по которым он шифровал поздравление. Внутри три сложных задания. Проверь себя: результат обычной игры сохранится."));
+  const hard=el("button","btn","Пройти сложный режим");hard.type="button";hard.onclick=startHard;hardBox.append(hard);
+  w.insertBefore(hardBox,w.querySelector('.cover'));
   sc.append(w);
   say("oleg","С Новым годом, команда!");
   burst(innerWidth/2,innerHeight/3,60);if(!rm)setTimeout(()=>burst(innerWidth/3,innerHeight/2,40),500);

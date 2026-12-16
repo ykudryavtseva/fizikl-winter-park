@@ -16,6 +16,7 @@
 .santa-location{left:40%;top:19.5%;width:23%;height:17%;z-index:6}.santa-location .game-entry{left:50%;top:53%}
 button.game-entry{cursor:pointer;white-space:nowrap}button.game-entry:disabled{cursor:default;border-style:dashed;color:#d4c3df}button.game-entry:disabled:hover{background:#20162eed}
 .game-entry{border-style:dashed}.game-entry:hover,.game-entry:focus-visible,button.game-entry:disabled{border-style:dashed}
+.step-counter{color:#e1c4f6;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums;padding:7px 10px;border:1px dashed #705381;border-radius:7px}
 </style>
 </head>
 <body><main>
@@ -23,26 +24,26 @@ button.game-entry{cursor:pointer;white-space:nowrap}button.game-entry:disabled{c
 <img class="backdrop" src="park-v4.png" alt="Заснеженный парк Физикл: бинго, Тайный Санта, квест, мастерская точек и шар желаний">
 <div class="game-location dots-location" role="group" aria-label="Соедини точки">
 
-<a class="game-entry" id="dots-entry" href="dots.html" aria-label="Играть в Соедини точки" aria-haspopup="dialog">Играть</a>
+<a class="game-entry" id="dots-entry" href="dots.html?v=2" aria-label="Играть в Соедини точки" aria-haspopup="dialog">Играть</a>
 </div>
 <div class="game-location quest-location" role="group" aria-label="Квест">
 
-<a class="game-entry" id="quest-entry" href="quest.html?v=3" aria-label="Пройти квест" aria-haspopup="dialog">Пройти</a>
+<a class="game-entry" id="quest-entry" href="quest.html?v=4" aria-label="Пройти квест" aria-haspopup="dialog">Пройти</a>
 </div>
 <div class="game-location wish-location" role="group" aria-label="Шар желаний">
 <a class="game-entry" id="wish-entry" href="wish.html?v=2" aria-label="Загадать желание" aria-haspopup="dialog">Загадать</a>
 </div>
 <div class="game-location bingo-location" role="group" aria-label="Новогоднее бинго">
-<a class="game-entry" id="bingo-entry" href="bingo.html?v=4" aria-label="Собрать новогоднее бинго" aria-haspopup="dialog">Собрать</a>
+<a class="game-entry" id="bingo-entry" href="bingo.html?v=5" aria-label="Собрать новогоднее бинго" aria-haspopup="dialog">Собрать</a>
 </div>
 <div class="game-location santa-location" role="group" aria-label="Тайный Санта">
 <button class="game-entry" id="santa-entry" type="button" disabled title="Лента Тайного Санты пока не подключена" aria-label="Читать отчёты Тайного Санты — скоро">Читать</button>
 </div>
 <img class="foreground-sign" src="park-v4.png" alt="Выжил (из ума) — развлекайся!" aria-hidden="true"><button class="actor" id="oleg" aria-label="Олег. Нажмите, чтобы услышать его реплику" type="button"><span class="sprite" id="sprite"></span></button>
 </div></div>
-<footer class="toolbar"><p class="hint">Наведи курсор на Олега. На телефоне — нажми на него.</p><div class="controls"><button class="control" id="sound" aria-pressed="false">Включить голос Олега</button><button class="control" id="pause" aria-pressed="false">Пауза прогулки</button><button class="control" id="home">Вернуть на скамейку</button></div><span class="status" id="status">Олег отдыхает</span></footer>
+<footer class="toolbar"><p class="hint">Наведи курсор на Олега. На телефоне — нажми на него.</p><div class="controls"><button class="control" id="sound" aria-pressed="false">Включить голос Олега</button><button class="control" id="pause" aria-pressed="false">Передохну</button><button class="control" id="home">Присяду</button></div><span class="step-counter" id="walk-steps">Олег находил: 0 шагов</span><span class="status" id="status">Олег отдыхает</span></footer>
 </main>
-<script src="park.js?v=5"></script>
+<script src="park.js?v=6"></script>
 <dialog class="game-dialog" id="dots-dialog" aria-labelledby="dots-title">
 <header class="game-header"><h2 id="dots-title">Соедини точки</h2><button class="control" id="dots-close" type="button" autofocus>Вернуться в парк</button></header>
 <iframe id="dots-frame" title="Игра Физикл: Соедини точки" sandbox="allow-scripts"></iframe>
@@ -53,7 +54,7 @@ button.game-entry{cursor:pointer;white-space:nowrap}button.game-entry:disabled{c
 </dialog>
 <dialog class="game-dialog" id="wish-dialog" aria-labelledby="wish-title"><header class="game-header"><h2 id="wish-title">Шар желаний</h2><button class="control" id="wish-close" type="button" autofocus>Вернуться в парк</button></header><iframe id="wish-frame" title="Снежный шар желаний Физикл" sandbox="allow-scripts allow-same-origin"></iframe></dialog>
 <dialog class="game-dialog" id="bingo-dialog" aria-labelledby="bingo-title"><header class="game-header"><h2 id="bingo-title">Новогоднее бинго</h2><button class="control" id="bingo-close" type="button" autofocus>Вернуться в парк</button></header><iframe id="bingo-frame" title="Новогоднее бинго Физикл" sandbox="allow-scripts allow-same-origin"></iframe></dialog>
-<script src="games.js?v=10"></script>
+<script src="games.js?v=11"></script>
 </body></html>
 
 

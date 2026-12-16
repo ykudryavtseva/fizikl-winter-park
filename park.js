@@ -6,13 +6,16 @@ const HOME={x:10.8,y:83.8};
 const WALK_HOME={x:14,y:90.5};
 const OUT=[{x:25.5,y:94},{x:30,y:93},{x:46,y:95},{x:64,y:93},{x:72,y:85},{x:73,y:78},{x:70,y:72},{x:70,y:64},{x:68.5,y:58}];
 const ROUTE=[...OUT,...OUT.slice(0,-1).reverse(),WALK_HOME];
-let gameOpen=false;
+let gameOpen=false,totalWalkDistance=0;
+const stepDisplay=document.getElementById("walk-steps");
+function stepLabel(n){return n%10===1&&n%100!==11?"шаг":n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?"шага":"шагов";}
 let x=HOME.x,y=HOME.y,mode='sit',elapsed=0,index=0,paused=false,hover=false,focus=false,until=0,last=0,clock=0,direction=1,facing='side',walkDistance=0;
 function frame(n){sprite.style.backgroundPosition=((n%4)*100/3)+'% '+(n<4?'0%':'100%');}
 function talking(){return hover||focus||clock<until||voicePlaying;}
 function reset(){x=HOME.x;y=HOME.y;mode='sit';elapsed=0;index=0;direction=1;facing='side';walkDistance=0;}
 function render(){
 const talk=talking();
+const steps=Math.floor(totalWalkDistance/.76);stepDisplay.textContent='Олег находил: '+steps+' '+stepLabel(steps);
 // One world scale for every pose: getting up must never shrink the character.
 const size=13+(y-HOME.y)*.12;
 actor.style.left=x+'%';actor.style.top=y+'%';actor.style.width=size+'%';
@@ -25,7 +28,7 @@ const gait=Math.floor(walkDistance/.38)%4;
 if(stepping&&!talk)frame((mode==='rise'?4:0)+Math.min(3,Math.floor(elapsed/300)));
 else if(walking&&facing!=='side')frame((facing==='back'?0:4)+gait);
 else frame(talk?3:mode==='sit'?0:mode==='rise'||mode==='sitdown'?1:walking?4+gait:2);
-statusEl.textContent=talk?'Олег говорит':paused||reduced.matches?'Прогулка на паузе':mode==='sit'?'Олег отдыхает':mode==='rise'?'Олег встаёт':'Олег гуляет';
+statusEl.textContent=talk?'Олег говорит':paused?'Олег: «Передохну»':reduced.matches?'Прогулка на паузе':mode==='sit'?'Олег отдыхает':mode==='rise'?'Олег встаёт':'Олег гуляет';
 }
 function tick(now){const dt=Math.min(now-(last||now),70);last=now;clock=now;
 if(!gameOpen&&!paused&&!reduced.matches&&!talking()){
@@ -48,7 +51,7 @@ const p=ROUTE[index],dx=p.x-x,dy=p.y-y;
 const aspect=941/1672,dist=Math.hypot(dx,dy*aspect),step=dt*.00115;
 if(Math.abs(dy*aspect)>Math.abs(dx)*.8)facing=dy<0?'back':'front';
 else{facing='side';if(Math.abs(dx)>.001)direction=Math.sign(dx);}
-walkDistance+=Math.min(step,dist);
+const travelled=Math.min(step,dist);walkDistance+=travelled;totalWalkDistance+=travelled;
 if(dist<=step){x=p.x;y=p.y;index++;if(index===ROUTE.length){mode='sitdown';elapsed=0;}}
 else{x+=dx/dist*step;y+=dy/dist*step;if(Math.abs(dx)>.03)direction=Math.sign(dx);}
 }}
@@ -58,11 +61,11 @@ actor.addEventListener('pointerleave',()=>{hover=false;});
 actor.addEventListener('focus',()=>{if(actor.matches(':focus-visible')){focus=true;playVoice();}});
 actor.addEventListener('blur',()=>focus=false);
 actor.addEventListener('click',()=>{until=performance.now()+2800;playVoice(true);});
-document.getElementById('pause').addEventListener('click',e=>{paused=!paused;e.currentTarget.setAttribute('aria-pressed',String(paused));e.currentTarget.textContent=paused?'Продолжить прогулку':'Пауза прогулки';});
+document.getElementById('pause').addEventListener('click',e=>{paused=!paused;e.currentTarget.setAttribute('aria-pressed',String(paused));e.currentTarget.textContent=paused?'Пойду ещё':'Передохну';});
 document.getElementById('home').addEventListener('click',()=>{reset();hover=false;focus=false;until=0;});
 for(let i=0;i<24;i++){let s=document.createElement('i');s.className='snow';s.style.left=(i*41.7%100)+'%';s.style.top='-10px';s.style.animationDuration=(9+i%9)+'s';s.style.animationDelay=(-i*1.6)+'s';document.getElementById('park').append(s);}
 document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){voice.pause();voicePlaying=false;}});
-window.parkDemo={getState:()=>({x,y,mode,index,paused,talking:talking()}),reset};
+window.parkDemo={getState:()=>({x,y,mode,index,paused,steps:Math.floor(totalWalkDistance/.76),talking:talking()}),reset};
 const voice=new Audio('oleg-voice.mp3');
 voice.preload='auto';voice.volume=.85;
 const soundButton=document.getElementById('sound');
