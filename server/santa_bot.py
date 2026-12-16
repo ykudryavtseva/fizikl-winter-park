@@ -1,8 +1,11 @@
 """Curated Telegram forwards -> public Santa gallery. Python 3.10+, standard library."""
 import json, os, re, sqlite3, threading, time, uuid
 from pathlib import Path
+from datetime import datetime, timezone, timedelta
 from contextlib import contextmanager
 from urllib.parse import urlsplit, parse_qs
+
+BINGO_IDS = (1, 3, 4, 5, 6, 8, 10, 11, 13, 14, 16, 17, 20, 21, 23, 24, 26, 27, 29, 30, 31, 32, 33, 36, 40, 42, 43, 44, 45, 48, 49, 50, 51, 55, 60, 61, 62, 63, 64, 65, 66, 67, 68)
 
 REACTIONS = ("❤️", "🎉", "😁", "🎄", "🥰", "😂", "🔥")
 from urllib.request import Request, urlopen
@@ -17,7 +20,9 @@ class Store:
             CREATE TABLE IF NOT EXISTS seen(key TEXT PRIMARY KEY);
             CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT);
             CREATE TABLE IF NOT EXISTS reactions(post TEXT,visitor TEXT,emoji TEXT,PRIMARY KEY(post,visitor,emoji));
-            CREATE TABLE IF NOT EXISTS collections(chat TEXT PRIMARY KEY,source TEXT);""")
+            CREATE TABLE IF NOT EXISTS collections(chat TEXT PRIMARY KEY,source TEXT);
+            CREATE TABLE IF NOT EXISTS bingo(visitor TEXT PRIMARY KEY,selected TEXT NOT NULL,updated REAL);
+            CREATE TABLE IF NOT EXISTS wishes(id TEXT PRIMARY KEY,visitor TEXT NOT NULL,text TEXT NOT NULL,author TEXT NOT NULL,created REAL,status TEXT NOT NULL);""")
     @contextmanager
     def db(self):
         db = sqlite3.connect(self.path)
@@ -119,6 +124,42 @@ class Store:
     def visible_photo(self, name):
         with self.db() as db:
             return bool(db.execute("SELECT 1 FROM photos JOIN posts ON posts.id=photos.post WHERE photos.name=? AND posts.status='published'", (name,)).fetchone())
+    def bingo_stats(self):
+        with self.db() as db:
+            rows=db.execute('SELECT selected FROM bingo').fetchall()
+        counts={str(i):0 for i in BINGO_IDS}
+        for row in rows:
+            for i in json.loads(row[0]): counts[str(i)]+=1
+        final=datetime.now(timezone(timedelta(hours=3))).date().isoformat()>='2026-12-31'
+        return {'participants':len(rows),'counts':counts,'final':final,'top':sorted(BINGO_IDS,key=lambda i:(-counts[str(i)],BINGO_IDS.index(i)))[:5] if final and rows else []}
+    def save_bingo(self, visitor, selected):
+        if not isinstance(visitor,str) or not re.fullmatch(r'[a-f0-9]{32}',visitor): raise ValueError('Invalid visitor')
+        if not isinstance(selected,list) or len(selected)>len(BINGO_IDS) or any(type(i) is not int or i not in BINGO_IDS for i in selected) or len(set(selected))!=len(selected): raise ValueError('Invalid cards')
+        with self.db() as db:
+            db.execute('INSERT OR REPLACE INTO bingo VALUES(?,?,?)',(visitor,json.dumps(sorted(selected)),time.time()))
+        return self.bingo_stats()
+    def public_wishes(self):
+        with self.db() as db:
+            return [dict(id=r['id'],text=r['text'],author=r['author'],createdAt=datetime.fromtimestamp(r['created'],timezone.utc).isoformat()) for r in db.execute("SELECT id,text,author,created FROM wishes WHERE status='published' ORDER BY created,id")]
+    def add_wish(self, wid, visitor, text, author):
+        if not isinstance(wid,str) or not re.fullmatch(r'[a-f0-9]{32}',wid) or not isinstance(visitor,str) or not re.fullmatch(r'[a-f0-9]{32}',visitor): raise ValueError('Invalid identity')
+        if not isinstance(text,str) or not isinstance(author,str): raise ValueError('Invalid text')
+        text=' '.join(text.split());author=' '.join(author.split()) or 'Анонимно'
+        if not 3<=len(text)<=220 or len(author)>50: raise ValueError('Invalid length')
+        with self.db() as db:
+            db.execute('BEGIN IMMEDIATE')
+            previous=db.execute('SELECT * FROM wishes WHERE id=?',(wid,)).fetchone()
+            if previous:
+                if previous['visitor']!=visitor or previous['text']!=text or previous['author']!=author: raise ValueError('Request changed')
+                if previous['status']!='published': raise LookupError('Wish hidden')
+            else:
+                recent=db.execute('SELECT count(*) FROM wishes WHERE visitor=? AND created>?',(visitor,time.time()-600)).fetchone()[0]
+                if recent>=10: raise OverflowError('Too many wishes')
+                db.execute("INSERT INTO wishes VALUES(?,?,?,?,?,'published')",(wid,visitor,text,author,time.time()))
+        return next(w for w in self.public_wishes() if w['id']==wid)
+    def hide_wish(self, wid):
+        with self.db() as db:
+            return db.execute("UPDATE wishes SET status='hidden' WHERE id=? AND status='published'",(wid,)).rowcount>0
     def offset(self, value=None):
         with self.db() as db:
             if value is not None: db.execute("INSERT OR REPLACE INTO settings VALUES('offset',?)", (str(value),))
@@ -187,6 +228,14 @@ class Bot:
                 self.store.merge(command.split()[1:]);reply('Карточки объединены в черновик. Проверь его перед публикацией. Прежние карточки скрыты.')
             except ValueError: reply('Не получилось объединить. Нужны от 2 до 20 разных ID карточек одного автора в нужном порядке.')
             return
+        if command=='/wishes':
+            recent=self.store.public_wishes()[-10:]
+            reply('Последние желания:\n\n'+'\n\n'.join(w['id']+'\n'+w['author']+': '+w['text'] for w in recent) if recent else 'Желаний пока нет.')
+            return
+        hidewish=re.fullmatch(r'/hidewish ([a-f0-9]{32})',command)
+        if hidewish:
+            reply('Желание скрыто.' if self.store.hide_wish(hidewish[1]) else 'Желание не найдено или уже скрыто.')
+            return
         hide = re.fullmatch(r'/hide ([a-f0-9]{32})',message.get('text',''))
         if hide:
             with self.store.db() as db: db.execute("UPDATE posts SET status='ignored' WHERE id=?",(hide[1],))
@@ -227,6 +276,10 @@ def handler(store, media, origin):
             if path=='/api/santa/posts':
                 visitor=parse_qs(urlsplit(self.path).query).get('visitor',[''])[0]
                 body=json.dumps({'posts':store.public(visitor)},ensure_ascii=False).encode(); kind='application/json; charset=utf-8'
+            elif path=='/api/santa/bingo':
+                self.json_response(200,store.bingo_stats()); return
+            elif path=='/api/santa/wishes':
+                self.json_response(200,{'wishes':store.public_wishes()}); return
             elif re.fullmatch(r'/api/santa/media/[a-f0-9]{32}\.jpg',path) and store.visible_photo(path.rsplit('/',1)[1]):
                 file=media/path.rsplit('/',1)[1]
                 if not file.is_file(): self.send_error(404); return
@@ -248,7 +301,7 @@ def handler(store, media, origin):
             self.send_header('Content-Length',str(len(body)))
             self.end_headers();self.wfile.write(body)
         def do_OPTIONS(self):
-            if self.path!='/api/santa/reactions': self.send_error(404); return
+            if self.path not in ('/api/santa/reactions','/api/santa/bingo','/api/santa/wishes'): self.send_error(404); return
             self.send_response(204)
             self.send_header('Access-Control-Allow-Origin',origin)
             self.send_header('Access-Control-Allow-Methods','GET, POST, OPTIONS')
@@ -257,7 +310,7 @@ def handler(store, media, origin):
             self.end_headers()
         def do_POST(self):
             self.connection.settimeout(10)
-            if self.path!='/api/santa/reactions': self.json_response(404,{'error':'Not found'}); return
+            if self.path not in ('/api/santa/reactions','/api/santa/bingo','/api/santa/wishes'): self.json_response(404,{'error':'Not found'}); return
             if self.headers.get('Origin')!=origin: self.json_response(403,{'error':'Origin rejected'}); return
             try:
                 size=int(self.headers.get('Content-Length','0'))
@@ -265,9 +318,12 @@ def handler(store, media, origin):
                 if self.headers.get('Content-Type','').split(';')[0]!='application/json': raise ValueError()
                 data=json.loads(self.rfile.read(size))
                 if not isinstance(data,dict): raise ValueError()
-                result=store.react(data.get('post'),data.get('visitor'),data.get('emoji'),data.get('active'))
+                if self.path=='/api/santa/bingo': result=store.save_bingo(data.get('visitor'),data.get('selected'))
+                elif self.path=='/api/santa/wishes': result={'wish':store.add_wish(data.get('id'),data.get('visitor'),data.get('text'),data.get('author',''))}
+                else: result=store.react(data.get('post'),data.get('visitor'),data.get('emoji'),data.get('active'))
                 self.json_response(200,result)
-            except LookupError: self.json_response(404,{'error':'Post unavailable'})
+            except LookupError: self.json_response(404,{'error':'Not available'})
+            except OverflowError: self.json_response(429,{'error':'Too many wishes'})
             except (ValueError,TypeError): self.json_response(400,{'error':'Invalid reaction'})
         def log_message(self, *args): pass
     return Handler
