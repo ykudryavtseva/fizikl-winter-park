@@ -50,4 +50,31 @@ class SantaTest(unittest.TestCase):
         self.bot.update({'message':self.message(text='Thanks',forward_origin={'type':'user','sender_user':{'first_name':'A','last_name':'B'}})})
         self.age();self.assertEqual(self.store.pending()[0]['author'],'A B')
 
+class ReactionTest(SantaTest):
+    def published(self):
+        self.bot.update({'message':self.message(text='Gift')});self.age()
+        pid=self.store.pending()[0]['id'];self.callback(pid);return pid
+    def test_multiple_visitors_and_retries_and_remove(self):
+        pid=self.published();one='a'*32;two='b'*32
+        self.store.react(pid,one,'❤️',True)
+        state=self.store.react(pid,one,'❤️',True)
+        self.assertEqual(state['counts']['❤️'],1)
+        self.store.react(pid,two,'❤️',True)
+        state=self.store.react(pid,one,'🔥',True)
+        self.assertEqual(state['counts']['❤️'],2);self.assertEqual(set(state['mine']),{'❤️','🔥'})
+        state=self.store.react(pid,one,'❤️',False)
+        self.assertEqual(state['counts']['❤️'],1);self.assertEqual(state['mine'],['🔥'])
+        state=self.store.react(pid,one,'❤️',False);self.assertEqual(state['counts']['❤️'],1)
+        reopened=Store(self.store.path).public(one)[0]['reactions']
+        self.assertEqual(reopened['mine'],['🔥']);self.assertEqual(reopened['counts']['❤️'],1)
+        self.assertEqual(self.store.public(two)[0]['reactions']['mine'],['❤️'])
+    def test_hidden_and_invalid_reactions(self):
+        pid=self.published()
+        for emoji in ['😎','<script>','']:
+            with self.assertRaises(ValueError): self.store.react(pid,'a'*32,emoji,True)
+        with self.assertRaises(ValueError): self.store.react(pid,'bad','🔥',True)
+        with self.assertRaises(ValueError): self.store.react(pid,'a'*32,'🔥',1)
+        self.bot.update({'message':self.message(3,text='/hide '+pid)})
+        with self.assertRaises(LookupError): self.store.react(pid,'a'*32,'🔥',True)
+
 if __name__=='__main__': unittest.main()

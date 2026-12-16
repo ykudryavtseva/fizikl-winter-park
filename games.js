@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
-for(const [id,url] of [['dots','dots.html?v=2'],['quest','quest.html?v=4'],['wish','wish.html?v=2'],['bingo','bingo.html?v=5'],['santa','santa.html?v=2']]){
+for(const [id,url] of [['dots','dots.html?v=2'],['quest','quest.html?v=4'],['wish','wish.html?v=2'],['bingo','bingo.html?v=5'],['santa','santa.html?v=3']]){
 const entry=document.getElementById(id+'-entry'),dialog=document.getElementById(id+'-dialog'),frame=document.getElementById(id+'-frame'),close=document.getElementById(id+'-close');
 function setOpen(open){if(id==='wish')frame.contentWindow?.postMessage({type:'park:visibility',open},'*');document.body.classList.toggle('game-open',open);document.dispatchEvent(new CustomEvent('park:game',{detail:{open}}));}
 entry.addEventListener('click',event=>{

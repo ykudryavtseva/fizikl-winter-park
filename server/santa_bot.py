@@ -2,6 +2,9 @@
 import json, os, re, sqlite3, threading, time, uuid
 from pathlib import Path
 from contextlib import contextmanager
+from urllib.parse import urlsplit, parse_qs
+
+REACTIONS = ("❤️", "🎉", "😁", "🎄", "🥰", "😂", "🔥")
 from urllib.request import Request, urlopen
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -12,7 +15,8 @@ class Store:
             db.executescript("""CREATE TABLE IF NOT EXISTS posts(id TEXT PRIMARY KEY, source TEXT UNIQUE, author TEXT, text TEXT, status TEXT, updated REAL, notified INTEGER DEFAULT 0);
             CREATE TABLE IF NOT EXISTS photos(post TEXT, name TEXT UNIQUE, file_id TEXT);
             CREATE TABLE IF NOT EXISTS seen(key TEXT PRIMARY KEY);
-            CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT);""")
+            CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT);
+            CREATE TABLE IF NOT EXISTS reactions(post TEXT,visitor TEXT,emoji TEXT,PRIMARY KEY(post,visitor,emoji));""")
     @contextmanager
     def db(self):
         db = sqlite3.connect(self.path)
@@ -55,9 +59,25 @@ class Store:
     def moderate(self, pid, status):
         with self.db() as db:
             return db.execute("UPDATE posts SET status=? WHERE id=? AND status='draft'", (status,pid)).rowcount > 0
-    def public(self):
+    def reaction_state(self, db, pid, visitor):
+        counts = {emoji: 0 for emoji in REACTIONS}
+        for row in db.execute('SELECT emoji,count(*) FROM reactions WHERE post=? GROUP BY emoji', (pid,)):
+            if row[0] in counts: counts[row[0]] = row[1]
+        mine = [r[0] for r in db.execute('SELECT emoji FROM reactions WHERE post=? AND visitor=?', (pid,visitor))]
+        return {'counts': counts, 'mine': mine}
+    def react(self, pid, visitor, emoji, active):
+        if not re.fullmatch(r'[a-f0-9]{32}', pid or '') or not re.fullmatch(r'[a-f0-9]{32}', visitor or '') or emoji not in REACTIONS or type(active) is not bool:
+            raise ValueError('Invalid reaction')
         with self.db() as db:
-            return [dict(id=r['id'],author=r['author'],text=r['text'],photos=[p[0] for p in db.execute('SELECT name FROM photos WHERE post=?', (r['id'],))]) for r in db.execute("SELECT * FROM posts WHERE status='published' ORDER BY updated DESC")]
+            db.execute('BEGIN IMMEDIATE')
+            if not db.execute("SELECT 1 FROM posts WHERE id=? AND status='published'", (pid,)).fetchone():
+                raise LookupError('Post unavailable')
+            if active: db.execute('INSERT OR IGNORE INTO reactions VALUES(?,?,?)', (pid,visitor,emoji))
+            else: db.execute('DELETE FROM reactions WHERE post=? AND visitor=? AND emoji=?', (pid,visitor,emoji))
+            return self.reaction_state(db,pid,visitor)
+    def public(self, visitor=''):
+        with self.db() as db:
+            return [dict(id=r['id'],author=r['author'],text=r['text'],photos=[p[0] for p in db.execute('SELECT name FROM photos WHERE post=?', (r['id'],))],reactions=self.reaction_state(db,r['id'],visitor)) for r in db.execute("SELECT * FROM posts WHERE status='published' ORDER BY updated DESC")]
     def visible_photo(self, name):
         with self.db() as db:
             return bool(db.execute("SELECT 1 FROM photos JOIN posts ON posts.id=photos.post WHERE photos.name=? AND posts.status='published'", (name,)).fetchone())
@@ -138,7 +158,8 @@ def handler(store, media, origin):
         def do_GET(self):
             path = self.path.split('?')[0]
             if path=='/api/santa/posts':
-                body=json.dumps({'posts':store.public()},ensure_ascii=False).encode(); kind='application/json; charset=utf-8'
+                visitor=parse_qs(urlsplit(self.path).query).get('visitor',[''])[0]
+                body=json.dumps({'posts':store.public(visitor)},ensure_ascii=False).encode(); kind='application/json; charset=utf-8'
             elif re.fullmatch(r'/api/santa/media/[a-f0-9]{32}\.jpg',path) and store.visible_photo(path.rsplit('/',1)[1]):
                 file=media/path.rsplit('/',1)[1]
                 if not file.is_file(): self.send_error(404); return
@@ -151,6 +172,36 @@ def handler(store, media, origin):
             self.send_header('Cache-Control','no-store')
             self.send_header('Content-Length',str(len(body)))
             self.end_headers();self.wfile.write(body)
+        def json_response(self, status, data):
+            body=json.dumps(data,ensure_ascii=False).encode()
+            self.send_response(status)
+            self.send_header('Content-Type','application/json; charset=utf-8')
+            self.send_header('Access-Control-Allow-Origin',origin)
+            self.send_header('Cache-Control','no-store')
+            self.send_header('Content-Length',str(len(body)))
+            self.end_headers();self.wfile.write(body)
+        def do_OPTIONS(self):
+            if self.path!='/api/santa/reactions': self.send_error(404); return
+            self.send_response(204)
+            self.send_header('Access-Control-Allow-Origin',origin)
+            self.send_header('Access-Control-Allow-Methods','GET, POST, OPTIONS')
+            self.send_header('Access-Control-Allow-Headers','Content-Type')
+            self.send_header('Access-Control-Max-Age','600')
+            self.end_headers()
+        def do_POST(self):
+            self.connection.settimeout(10)
+            if self.path!='/api/santa/reactions': self.json_response(404,{'error':'Not found'}); return
+            if self.headers.get('Origin')!=origin: self.json_response(403,{'error':'Origin rejected'}); return
+            try:
+                size=int(self.headers.get('Content-Length','0'))
+                if not 0<size<=2048: raise ValueError()
+                if self.headers.get('Content-Type','').split(';')[0]!='application/json': raise ValueError()
+                data=json.loads(self.rfile.read(size))
+                if not isinstance(data,dict): raise ValueError()
+                result=store.react(data.get('post'),data.get('visitor'),data.get('emoji'),data.get('active'))
+                self.json_response(200,result)
+            except LookupError: self.json_response(404,{'error':'Post unavailable'})
+            except (ValueError,TypeError): self.json_response(400,{'error':'Invalid reaction'})
         def log_message(self, *args): pass
     return Handler
 
