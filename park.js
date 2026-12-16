@@ -61,7 +61,7 @@ actor.addEventListener('pointerleave',()=>{hover=false;});
 actor.addEventListener('focus',()=>{if(actor.matches(':focus-visible')){focus=true;playVoice();}});
 actor.addEventListener('blur',()=>focus=false);
 actor.addEventListener('click',()=>{until=performance.now()+2800;playVoice(true);});
-document.getElementById('pause').addEventListener('click',e=>{paused=!paused;e.currentTarget.setAttribute('aria-pressed',String(paused));e.currentTarget.textContent=paused?'Пойду ещё':'Передохну';});
+document.getElementById('pause').addEventListener('click',e=>{paused=!paused;e.currentTarget.setAttribute('aria-pressed',String(paused));e.currentTarget.textContent=paused?'Продолжить прогулку':'Остановить Олега';});
 document.getElementById('home').addEventListener('click',()=>{reset();hover=false;focus=false;until=0;});
 for(let i=0;i<24;i++){let s=document.createElement('i');s.className='snow';s.style.left=(i*41.7%100)+'%';s.style.top='-10px';s.style.animationDuration=(9+i%9)+'s';s.style.animationDelay=(-i*1.6)+'s';document.getElementById('park').append(s);}
 document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){voice.pause();voicePlaying=false;}});

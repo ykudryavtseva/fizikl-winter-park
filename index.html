@@ -38,6 +38,12 @@ main{height:auto;min-height:100svh;align-items:stretch;justify-content:flex-star
 .santa-location .game-entry{left:85%;top:0}
 @media(max-width:700px){.viewport{width:100%;max-height:100svh;overflow:auto}.park{width:max(1000px,calc(100svh * 1.77683316))}.toolbar{width:180px;padding:10px}}
 @media(min-width:701px) and (max-height:650px){.toolbar{gap:4px;padding:8px;width:172px}.toolbar button.control{min-height:30px;padding:6px}.toolbar .status{display:none}}
+.toolbar{bottom:38%;width:250px;padding:0;gap:7px;background:none;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;align-items:flex-start}
+.toolbar .controls{display:flex;flex-direction:column;align-items:flex-start;gap:7px;width:100%}
+.toolbar button.control,.toolbar .step-counter{background:none;border:0;border-radius:0;box-shadow:none;padding:4px 7px;text-align:left;color:#fff;font-size:14px;line-height:1.35;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 7px #100e1b,0 0 12px #100e1b}
+.toolbar button.control{min-height:32px;text-decoration:underline;text-decoration-style:dashed;text-underline-offset:5px;text-decoration-color:#c5a5db99}
+.toolbar button.control:hover{background:none;color:#f3d9a3;text-decoration-color:currentColor}
+.toolbar .step-counter{font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body><main>
@@ -61,11 +67,11 @@ main{height:auto;min-height:100svh;align-items:stretch;justify-content:flex-star
 <a class="game-entry" id="santa-entry" href="santa.html?v=2" aria-label="Читать отчёты Тайного Санты" aria-haspopup="dialog">Читать</a>
 </div>
 <img class="foreground-sign" src="park-v4.png" alt="Выжил (из ума) — развлекайся!" aria-hidden="true"><button class="actor" id="oleg" aria-label="Олег. Нажмите, чтобы услышать его реплику" type="button"><span class="sprite" id="sprite"></span></button>
-<aside class="toolbar" aria-label="Управление Олегом"><p class="hint">Наведи курсор на Олега. На телефоне — нажми на него.</p><div class="controls"><button class="control" id="sound" aria-pressed="false">Включить голос Олега</button><button class="control" id="pause" aria-pressed="false">Передохну</button><button class="control" id="home">Присяду</button></div><span class="step-counter" id="walk-steps">Олег находил: 0 шагов</span><span class="status" id="status">Олег отдыхает</span></aside>
+<aside class="toolbar" aria-label="Управление Олегом"><p class="hint">Наведи курсор на Олега. На телефоне — нажми на него.</p><div class="controls"><button class="control" id="sound" aria-pressed="false">Включить голос Олега</button><button class="control" id="pause" aria-pressed="false">Остановить Олега</button><button class="control" id="home">Отправить на скамейку</button></div><span class="step-counter" id="walk-steps">Олег находил: 0 шагов</span><span class="status" id="status" hidden>Олег отдыхает</span></aside>
 </div></div>
 
 </main>
-<script src="park.js?v=6"></script>
+<script src="park.js?v=7"></script>
 <dialog class="game-dialog" id="dots-dialog" aria-labelledby="dots-title">
 <header class="game-header"><h2 id="dots-title">Соедини точки</h2><button class="control" id="dots-close" type="button" autofocus>Вернуться в парк</button></header>
 <iframe id="dots-frame" title="Игра Физикл: Соедини точки" sandbox="allow-scripts"></iframe>
