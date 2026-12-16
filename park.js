@@ -60,7 +60,7 @@ actor.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){hover=true
 actor.addEventListener('pointerleave',()=>{hover=false;});
 actor.addEventListener('focus',()=>{if(actor.matches(':focus-visible')){focus=true;playVoice();}});
 actor.addEventListener('blur',()=>focus=false);
-actor.addEventListener('click',()=>{until=performance.now()+2800;playVoice(true);});
+actor.addEventListener('click',()=>{until=performance.now()+2800;playVoice();});
 document.getElementById('pause').addEventListener('click',e=>{paused=!paused;e.currentTarget.setAttribute('aria-pressed',String(paused));e.currentTarget.textContent=paused?'Продолжить прогулку':'Остановить Олега';if(paused)playStopVoice();});
 document.getElementById('home').addEventListener('click',()=>{reset();hover=false;focus=false;until=0;playBenchVoice();});
 for(let i=0;i<24;i++){let s=document.createElement('i');s.className='snow';s.style.left=(i*41.7%100)+'%';s.style.top='-10px';s.style.animationDuration=(9+i%9)+'s';s.style.animationDelay=(-i*1.6)+'s';document.getElementById('park').append(s);}
@@ -92,10 +92,9 @@ voice.preload='auto';voice.volume=.85;
 const soundButton=document.getElementById('sound');
 let soundEnabled=false,voicePlaying=false,lastVoice=-Infinity;
 function soundLabel(){soundButton.textContent=soundEnabled?'Выключить голос Олега':'Включить голос Олега';soundButton.setAttribute('aria-pressed',String(soundEnabled));}
-function playVoice(userGesture=false){
-if(gameOpen||voicePlaying||(!soundEnabled&&!userGesture))return;
+function playVoice(){
+if(gameOpen||voicePlaying||!soundEnabled)return;
 const now=performance.now();if(now-lastVoice<4000)return;
-if(userGesture){soundEnabled=true;soundLabel();}
 lastVoice=now;voicePlaying=true;voice.currentTime=0;
 voice.play().catch(()=>{voicePlaying=false;soundEnabled=false;lastVoice=-Infinity;soundLabel();statusEl.textContent='Не удалось включить звук. Попробуй нажать на Олега.';});
 }
