@@ -61,15 +61,25 @@ actor.addEventListener('pointerleave',()=>{hover=false;});
 actor.addEventListener('focus',()=>{if(actor.matches(':focus-visible')){focus=true;playVoice();}});
 actor.addEventListener('blur',()=>focus=false);
 actor.addEventListener('click',()=>{until=performance.now()+2800;playVoice(true);});
-document.getElementById('pause').addEventListener('click',e=>{paused=!paused;e.currentTarget.setAttribute('aria-pressed',String(paused));e.currentTarget.textContent=paused?'Продолжить прогулку':'Остановить Олега';});
+document.getElementById('pause').addEventListener('click',e=>{paused=!paused;e.currentTarget.setAttribute('aria-pressed',String(paused));e.currentTarget.textContent=paused?'Продолжить прогулку':'Остановить Олега';if(paused)playStopVoice();});
 document.getElementById('home').addEventListener('click',()=>{reset();hover=false;focus=false;until=0;playBenchVoice();});
 for(let i=0;i<24;i++){let s=document.createElement('i');s.className='snow';s.style.left=(i*41.7%100)+'%';s.style.top='-10px';s.style.animationDuration=(9+i%9)+'s';s.style.animationDelay=(-i*1.6)+'s';document.getElementById('park').append(s);}
 document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){stopVoices();}});
 window.parkDemo={getState:()=>({x,y,mode,index,paused,steps:Math.floor(totalWalkDistance/.76),talking:talking()}),reset};
 const voice=new Audio('oleg-voice.mp3');
 const benchVoice=new Audio('oleg-bench.mp3');
+const stopVoice=new Audio('oleg-stop.mp3');
+stopVoice.preload='auto';stopVoice.volume=.85;
+function playStopVoice(){
+ stopVoices();
+ if(gameOpen||!soundEnabled)return;
+ stopVoice.currentTime=0;voicePlaying=true;
+ stopVoice.play().catch(()=>{voicePlaying=false;});
+}
+stopVoice.addEventListener('ended',()=>voicePlaying=false);
+stopVoice.addEventListener('error',()=>voicePlaying=false);
 benchVoice.preload='auto';benchVoice.volume=.85;
-function stopVoices(){voice.pause();benchVoice.pause();voicePlaying=false;}
+function stopVoices(){voice.pause();benchVoice.pause();stopVoice.pause();voicePlaying=false;}
 function playBenchVoice(){
  stopVoices();
  if(gameOpen||!soundEnabled)return;
