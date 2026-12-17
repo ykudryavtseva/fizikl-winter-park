@@ -8,7 +8,7 @@ const length=path.getTotalLength();
 let busy=false,gameOpen=false,frame=0,generation=0,loadPromise=null,noticeTimer=0,finishTimer=0,animations=[];
 function announce(text){notice.textContent=text;notice.classList.add('visible');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.classList.remove('visible'),4200);}
 function reset(){generation++;cancelAnimationFrame(frame);clearTimeout(finishTimer);for(const a of animations)a.cancel();animations=[];parcels.replaceChildren();scene.hidden=true;busy=false;flag.removeAttribute('aria-busy');flag.classList.remove('activated');}
-function asset(){if(!loadPromise){image.src='coaster-cart.png';loadPromise=image.decode().catch(error=>{loadPromise=null;throw error;});}return loadPromise;}
+function asset(){if(!loadPromise){image.src='coaster-cart-lite.webp';loadPromise=image.decode().catch(error=>{loadPromise=null;throw error;});}return loadPromise;}
 // Uphill takes most of the time; the final drop is deliberately much faster.
 const timing=[[0,0],[.12,.10],[.35,.32],[.64,.58],[.72,.66],[.82,.81],[1,1]];
 function distance(t){for(let i=1;i<timing.length;i++){const [end,value]=timing[i],[start,previous]=timing[i-1];if(t<=end)return previous+(value-previous)*(t-start)/(end-start);}return 1;}

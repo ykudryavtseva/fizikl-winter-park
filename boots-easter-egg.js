@@ -3,7 +3,7 @@
 const park=document.getElementById('park'),flag=document.getElementById('boots-flag'),scene=document.getElementById('boots-scene'),actor=document.getElementById('boots-actor'),left=document.getElementById('boot-left'),right=document.getElementById('boot-right'),bubble=document.getElementById('boots-bubble'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let busy=false,gameOpen=false,frame=0,generation=0,loadPromise=null;
 function reset(){generation++;cancelAnimationFrame(frame);scene.hidden=true;bubble.classList.remove('visible');bubble.hidden=true;busy=false;flag.classList.remove('activated');flag.removeAttribute('aria-busy');}
-function assets(){if(!loadPromise){const img=new Image();img.src='boots-sprites.png';loadPromise=img.decode().catch(error=>{loadPromise=null;throw error;});}return loadPromise;}
+function assets(){if(!loadPromise){const img=new Image();img.src='boots-sprites-lite.webp';loadPromise=img.decode().catch(error=>{loadPromise=null;throw error;});}return loadPromise;}
 function position(x,y){actor.style.left=x/1671*100+'%';actor.style.top=y/941*100+'%';}
 async function activate(){
  if(busy||gameOpen)return;
