@@ -55,7 +55,7 @@ main{height:auto;min-height:100svh;align-items:stretch;justify-content:flex-star
 
 .snowballs-sign{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;clip-path:polygon(78.1% 50.8%,95.9% 55.1%,95.5% 62.1%,77.5% 56.9%)}
 </style>
-</head>
+<style>.game-header-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}.game-header-actions .control{min-height:44px}.game-header [data-music-toggle]{border-style:dashed}.game-header [data-music-toggle][aria-pressed=true]{color:#f3d9a3}@media(max-width:700px){.game-header{flex-wrap:wrap;padding:8px 12px;gap:6px}.game-header h2{font-size:14px}.game-header-actions{width:100%;gap:8px}.game-header-actions .control{flex:1;font-size:13px;padding:8px;white-space:nowrap}}</style></head>
 <body><main>
 <div class="viewport" aria-label="Панорама зимнего парка, на телефоне прокручивается по горизонтали"><div class="park" id="park">
 <img class="backdrop" src="park-v4.webp" alt="Заснеженный парк Физикл: бинго, Тайный Санта, квест, зимний тир и шар желаний">
@@ -91,24 +91,24 @@ main{height:auto;min-height:100svh;align-items:stretch;justify-content:flex-star
 <a class="game-entry" id="santa-entry" href="santa.html?v=4" aria-label="Читать отчёты Тайного Санты" aria-haspopup="dialog">Читать</a>
 </div>
 <img class="foreground-sign" src="park-v4.webp" alt="Выжил (из ума) — развлекайся!" aria-hidden="true"><button class="actor" id="oleg" aria-label="Олег. Нажмите, чтобы услышать его реплику" type="button"><span class="sprite" id="sprite"></span></button>
-<aside class="toolbar" aria-label="Управление Олегом"><p class="hint">Наведи курсор на Олега. На телефоне — нажми на него.</p><div class="controls"><button class="control" id="sound" aria-pressed="false">Включить голос Олега</button><button class="control" id="pause" aria-pressed="false">Остановить Олега</button><button class="control" id="home">Отправить на скамейку</button></div><span class="step-counter" id="walk-steps">Олег находил: 0 шагов</span><span class="status" id="status" hidden>Олег отдыхает</span></aside>
+<aside class="toolbar" aria-label="Управление Олегом"><p class="hint">Наведи курсор на Олега. На телефоне — нажми на него.</p><div class="controls"><button class="control" id="music-toggle" type="button" data-music-toggle aria-pressed="false">Включить музыку</button><button class="control" id="sound" aria-pressed="false">Включить голос Олега</button><button class="control" id="pause" aria-pressed="false">Остановить Олега</button><button class="control" id="home">Отправить на скамейку</button></div><span class="step-counter" id="walk-steps">Олег находил: 0 шагов</span><span class="status" id="status" hidden>Олег отдыхает</span></aside>
 </div></div>
 
 </main>
 <script src="park.js?v=12"></script>
 <dialog class="game-dialog" id="snowballs-dialog" aria-labelledby="snowballs-title">
-<header class="game-header"><h2 id="snowballs-title">Снежки по дедлайнам</h2><button class="control" id="snowballs-close" type="button" autofocus>Вернуться в парк</button></header>
+<header class="game-header"><h2 id="snowballs-title">Снежки по дедлайнам</h2><div class="game-header-actions"><button class="control" type="button" data-music-toggle aria-pressed="false">Включить музыку</button><button class="control" id="snowballs-close" type="button" autofocus>Вернуться в парк</button></div></header>
 <iframe id="snowballs-frame" title="Снежки по дедлайнам Физикл" sandbox="allow-scripts allow-same-origin"></iframe>
 </dialog>
 <dialog class="game-dialog" id="quest-dialog" aria-labelledby="quest-title">
-<header class="game-header"><h2 id="quest-title">Квест · Операция: новогоднее хранилище</h2><button class="control" id="quest-close" type="button" autofocus>Вернуться в парк</button></header>
+<header class="game-header"><h2 id="quest-title">Квест · Операция: новогоднее хранилище</h2><div class="game-header-actions"><button class="control" type="button" data-music-toggle aria-pressed="false">Включить музыку</button><button class="control" id="quest-close" type="button" autofocus>Вернуться в парк</button></div></header>
 <iframe id="quest-frame" title="Квест: Операция — новогоднее хранилище" sandbox="allow-scripts allow-same-origin"></iframe>
 </dialog>
-<dialog class="game-dialog" id="wish-dialog" aria-labelledby="wish-title"><header class="game-header"><h2 id="wish-title">Шар желаний</h2><button class="control" id="wish-close" type="button" autofocus>Вернуться в парк</button></header><iframe id="wish-frame" title="Снежный шар желаний Физикл" sandbox="allow-scripts allow-same-origin"></iframe></dialog>
-<dialog class="game-dialog" id="bingo-dialog" aria-labelledby="bingo-title"><header class="game-header"><h2 id="bingo-title">Новогоднее бинго</h2><button class="control" id="bingo-close" type="button" autofocus>Вернуться в парк</button></header><iframe id="bingo-frame" title="Новогоднее бинго Физикл" sandbox="allow-scripts allow-same-origin"></iframe></dialog>
-<dialog class="game-dialog" id="santa-dialog" aria-labelledby="santa-title"><header class="game-header"><h2 id="santa-title">Тайный Санта</h2><button class="control" id="santa-close" type="button" autofocus>Вернуться в парк</button></header><iframe id="santa-frame" title="Отчёты Тайного Санты" sandbox="allow-scripts allow-same-origin"></iframe></dialog>
-<script src="games.js?v=22"></script>
-<script src="park-assets.js?v=1"></script><script src="wheel-easter-egg.js?v=4"></script><script src="coaster-easter-egg.js?v=4"></script><script src="globe-easter-egg.js?v=2"></script><script src="boots-easter-egg.js?v=3"></script><script src="logo-easter-egg.js?v=2"></script></body></html>
+<dialog class="game-dialog" id="wish-dialog" aria-labelledby="wish-title"><header class="game-header"><h2 id="wish-title">Шар желаний</h2><div class="game-header-actions"><button class="control" type="button" data-music-toggle aria-pressed="false">Включить музыку</button><button class="control" id="wish-close" type="button" autofocus>Вернуться в парк</button></div></header><iframe id="wish-frame" title="Снежный шар желаний Физикл" sandbox="allow-scripts allow-same-origin"></iframe></dialog>
+<dialog class="game-dialog" id="bingo-dialog" aria-labelledby="bingo-title"><header class="game-header"><h2 id="bingo-title">Новогоднее бинго</h2><div class="game-header-actions"><button class="control" type="button" data-music-toggle aria-pressed="false">Включить музыку</button><button class="control" id="bingo-close" type="button" autofocus>Вернуться в парк</button></div></header><iframe id="bingo-frame" title="Новогоднее бинго Физикл" sandbox="allow-scripts allow-same-origin"></iframe></dialog>
+<dialog class="game-dialog" id="santa-dialog" aria-labelledby="santa-title"><header class="game-header"><h2 id="santa-title">Тайный Санта</h2><div class="game-header-actions"><button class="control" type="button" data-music-toggle aria-pressed="false">Включить музыку</button><button class="control" id="santa-close" type="button" autofocus>Вернуться в парк</button></div></header><iframe id="santa-frame" title="Отчёты Тайного Санты" sandbox="allow-scripts allow-same-origin"></iframe></dialog>
+<script src="games.js?v=23"></script>
+<script src="park-assets.js?v=1"></script><script src="wheel-easter-egg.js?v=4"></script><script src="coaster-easter-egg.js?v=4"></script><script src="globe-easter-egg.js?v=2"></script><script src="boots-easter-egg.js?v=3"></script><script src="logo-easter-egg.js?v=2"></script><script src="park-music.js?v=1"></script></body></html>
 
 
 
