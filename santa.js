@@ -30,6 +30,23 @@ function paint(){buttons.forEach((b,i)=>{const emoji=emojis[i],selected=current.
 paint();if(!visitor)message.textContent='Разреши сохранение данных в браузере, чтобы ставить реакции.';card.append(row,message);
 }
 function element(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
+const mediaCache=new Map();
+function media(name){
+ if(!mediaCache.has(name))mediaCache.set(name,(async()=>{
+  const src=base+'/api/santa/media/'+name;
+  try{
+   const response=await fetch(src,{credentials:'omit',signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error('Unavailable photo');
+   const blob=await response.blob(),bytes=await blob.arrayBuffer();
+   const digest=await crypto.subtle.digest('SHA-256',bytes);
+   return {src:URL.createObjectURL(blob),key:Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')};
+  }catch{return {src,key:name};}
+ })());
+ return mediaCache.get(name);
+}
+async function uniquePhotos(names){
+ const items=await Promise.all([...new Set(names)].map(media)),seen=new Set();
+ return items.filter(item=>{if(seen.has(item.key))return false;seen.add(item.key);return true;}).map(item=>item.src);
+}
 async function load(){
 for(const card of posts.children)observer.unobserve(card);posts.replaceChildren();posts.style.height="0px";retry.hidden=true;state.hidden=false;
 if(!base){state.textContent='Санта ещё в пути. Скоро здесь появятся первые отчёты команды.';return;}
@@ -41,7 +58,8 @@ const data=await response.json();if(!Array.isArray(data.posts))throw Error('Inva
 for(const post of data.posts){
 if(typeof post.author!=='string'||typeof post.text!=='string'||!Array.isArray(post.photos))continue;
 const card=element('article','card');const names=post.photos.filter(n=>/^[a-f0-9]{32}\.jpg$/.test(n));
-if(names.length){const strip=element('div','photos album-'+Math.min(names.length,4));const urls=names.map(name=>base+'/api/santa/media/'+name);for(const [i,src] of urls.slice(0,4).entries()){const button=element('button');button.type='button';button.setAttribute('aria-label','Открыть фото '+(i+1)+' из '+names.length);const img=element('img');img.src=src;img.alt='Подарок · '+post.author;img.loading='lazy';img.addEventListener('load',requestLayout);button.append(img);if(i===3&&names.length>4)button.append(element('span','more-photos','+'+(names.length-4)));button.onclick=()=>{album=urls;showPhoto(i);photo.showModal();};strip.append(button);}card.append(strip);}
+const urls=await uniquePhotos(names);
+if(urls.length){const strip=element('div','photos album-'+Math.min(urls.length,4));for(const [i,src] of urls.slice(0,4).entries()){const button=element('button');button.type='button';button.setAttribute('aria-label','Открыть фото '+(i+1)+' из '+urls.length);const img=element('img');img.src=src;img.alt='Подарок · '+post.author;img.loading='lazy';img.addEventListener('load',requestLayout);button.append(img);if(i===3&&urls.length>4)button.append(element('span','more-photos','+'+(urls.length-4)));button.onclick=()=>{album=urls;showPhoto(i);photo.showModal();};strip.append(button);}card.append(strip);}
 const copy=element('div','copy');copy.append(element('h2','author',post.author),element('p','text',post.text));card.append(copy);addReactions(card,post);posts.append(card);observer.observe(card);requestLayout();
 }
 state.hidden=posts.children.length>0;if(!state.hidden)state.textContent='Первые посылки ещё распаковывают. Загляни чуть позже.';
