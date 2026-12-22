@@ -126,7 +126,7 @@ select{appearance:none;-webkit-appearance:none;min-height:48px;padding:12px 46px
 select:focus-visible{outline-offset:3px}
 @media(forced-colors:active){select{appearance:auto;background-image:none}}
 </style>
-</head>
+<style>.restart-actions{display:flex;gap:12px 20px;flex-wrap:wrap}.restart-actions .link{min-height:44px;text-align:left}.restart-confirm{width:min(480px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:26px;border:1px solid #8b67ae;border-radius:18px;background:#1e1231;color:#f5edff;box-shadow:0 20px 70px #0009}.restart-confirm::backdrop{background:#090511b8;backdrop-filter:blur(5px)}.restart-confirm h2{margin:0 0 12px;font-size:26px}.restart-confirm p{line-height:1.55}.restart-confirm .row{justify-content:flex-end}@media(max-width:600px){.restart-actions{flex-direction:column;gap:4px}.restart-confirm{padding:22px}.restart-confirm .row{flex-direction:column;align-items:stretch}.restart-confirm .btn{width:100%}}</style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="120 120 1360 1360"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><rect x="168" y="168" width="1264" height="1264" rx="52" stroke-width="40"/><path d="M185 185L800 630L1415 185M800 185V630M185 1415L800 630L1415 1415" stroke-width="28"/></g></symbol></svg>
 <div class="aur"></div><div class="grid"></div><div class="snow" id="snow" aria-hidden="true"></div>
@@ -137,8 +137,9 @@ select:focus-visible{outline-offset:3px}
 </header>
 <section id="screen"></section>
 <div class="say" id="sayBox"><div class="avatar" id="av"></div><div class="bub" aria-live="polite"><b id="who"></b><span id="txt"></span></div></div>
-<div class="foot"><span>Внутренняя игра команды Физикл</span><button class="link" id="reset" type="button">Начать заново</button></div>
+<div class="foot"><span>Внутренняя игра команды Физикл</span><nav class="restart-actions" aria-label="Перезапуск квеста"><button class="link" id="restart-normal" type="button">Пройти обычный квест заново</button><button class="link" id="restart-hard" type="button" hidden>Пройти сложный режим заново</button></nav></div>
 </main>
+<dialog class="restart-confirm" id="restart-confirm" aria-labelledby="restart-title" aria-describedby="restart-copy"><h2 id="restart-title">Начать заново?</h2><p id="restart-copy"></p><div class="row"><button class="btn ghost" type="button" value="cancel" autofocus>Продолжить игру</button><button class="btn" type="button" value="restart">Начать заново</button></div></dialog>
 <noscript>Для игры нужен JavaScript.</noscript>
 <script>
 /* ============ НАСТРОЙКИ: тексты, которые можно менять ============ */
@@ -418,15 +419,15 @@ function renderHardIntro(){
  const sc=$("#screen");sc.replaceChildren();const w=el("div","scene");
  w.append(el("div","kicker","ЗАПИСКИ ЧЁРНОГО КУРАТОРА / ХАРД"),el("h1",null,"Сложный режим. <span>Проверим себя?</span>"),el("p","sub","Поздравление уже спасено. Но в хранилище нашлись записки Чёрного куратора — черновики, по которым он шифровал поздравление. Разберёте их без поблажек?"));
  const box=el("section","glass task");box.append(el("p",null,"Три задания: журналы с часовыми поясами, полная логическая сетка и маршрут с шифром. Подсказки остаются рядом. Обычный квест уже пройден — его результат сохранён."));
- const row=el("div","row"),start=el("button","btn",S.got.some(Boolean)?"Продолжить сложный режим":"Начать сложный режим"),back=el("button","btn ghost","К поздравлению");start.type=back.type="button";start.onclick=()=>{const f=S.got.findIndex(x=>!x);go(f<0?4:f+1)};back.onclick=normalRoute;row.append(start,back);box.append(row);w.append(box);sc.append(w);say("cur","Так. Кто разрешил трогать мои черновики? Ладно. Проверим, насколько вы умные.");
+ const row=el("div","row"),start=el("button","btn",S.got.some(Boolean)?"Продолжить сложный режим":"Начать сложный режим"),back=el("button","btn ghost","К обычному квесту");start.type=back.type="button";start.onclick=()=>{const f=S.got.findIndex(x=>!x);go(f<0?4:f+1)};back.onclick=normalRoute;row.append(start,back);box.append(row);w.append(box);sc.append(w);say("cur","Так. Кто разрешил трогать мои черновики? Ладно. Проверим, насколько вы умные.");
 }
 function renderHardWin(){
- const sc=$("#screen");sc.replaceChildren();const w=el("div","scene win");w.append(el("div","kicker","ХАРД ПРОЙДЕН / 3 ИЗ 3"),el("h1",null,"Записки <span>расшифрованы.</span>"),el("p","sub","Часовые пояса, улики и шифр — всё сошлось. Чёрному куратору придётся придумать защиту посложнее."));const row=el("div","row"),again=el("button","btn","Разобрать заново"),back=el("button","btn ghost","К поздравлению");again.type=back.type="button";again.onclick=resetAll;back.onclick=normalRoute;row.append(again,back);w.append(row);sc.append(w);say("oleg","Вот теперь можно официально сказать: выжил из ума — развлекайся!");burst();
+ const sc=$("#screen");sc.replaceChildren();const w=el("div","scene win");w.append(el("div","kicker","ХАРД ПРОЙДЕН / 3 ИЗ 3"),el("h1",null,"Записки <span>расшифрованы.</span>"),el("p","sub","Часовые пояса, улики и шифр — всё сошлось. Чёрному куратору придётся придумать защиту посложнее."));const row=el("div","row"),again=el("button","btn","Пройти сложный режим заново"),back=el("button","btn ghost","К обычному квесту");again.type=back.type="button";again.onclick=()=>restartMode("hard");back.onclick=normalRoute;row.append(again,back);w.append(row);sc.append(w);say("oleg","Вот теперь можно официально сказать: выжил из ума — развлекайся!");burst();
 }
 
 /* ---------- экраны ---------- */
 function go(step){
-  runTok++;S.step=step;save();chips();
+  runTok++;S.step=step;save();chips();$('#restart-hard').hidden=stored(UNLOCK)!=='1';
   if(mode==="hard"){if(step===0)renderHardIntro();else if(step<=TASKS.length)renderTask(step);else renderHardWin();}
   else if(step===0)renderIntro();else if(step<=5)renderTask(step);else if(step===6)renderFinal();else renderWin();
   scrollTo({top:0,behavior:rm?"auto":"smooth"});
@@ -517,6 +518,7 @@ function renderFinal(){
 }
 function renderWin(){
   try{localStorage.setItem(UNLOCK,"1")}catch(e){}
+  $("#restart-hard").hidden=stored(UNLOCK)!=="1";
   const sc=$("#screen");sc.replaceChildren();
   const w=el("div","scene win");
   const g=CONFIG.greeting;
@@ -528,7 +530,7 @@ function renderWin(){
    <div class="wish"><div class="avatar" style="background-image:var(--img-vika);background-size:230%;background-position:57% 30%"></div><div class="bub"><b>СНЕГОВИКА</b>${g.vika}</div></div>
    <div class="wish"><div class="avatar" style="background-image:var(--img-cur);background-size:210%;background-position:50% 12%;border-color:var(--pink)"></div><div class="bub"><b style="color:var(--pink)">ЧЁРНЫЙ КУРАТОР</b>${g.cur}</div></div>
   </div><div class="row" style="justify-content:center"></div>`;
-  const b=el("button","btn ghost","Пройти заново");b.type="button";b.onclick=resetAll;$(".row",w).append(b);
+  const b=el("button","btn ghost","Пройти обычный квест заново");b.type="button";b.onclick=()=>restartMode("normal");$(".row",w).append(b);
   const hardBox=el("section","hard-invite glass");
   hardBox.append(el("div","kicker","ДОПОЛНИТЕЛЬНЫЙ ВЫЗОВ"),el("h2",null,"Хочешь сложнее?"),el("p",null,"В хранилище нашлись записки Чёрного куратора — черновики, по которым он шифровал поздравление. Внутри три сложных задания. Проверь себя: результат обычной игры сохранится."));
   const hard=el("button","btn","Пройти сложный режим");hard.type="button";hard.onclick=startHard;hardBox.append(hard);
@@ -537,8 +539,31 @@ function renderWin(){
   say("oleg","С Новым годом, команда!");
   burst(innerWidth/2,innerHeight/3,60);if(!rm)setTimeout(()=>burst(innerWidth/3,innerHeight/2,40),500);
 }
-function resetAll(){S={step:0,got:Array(TASKS.length).fill(null)};failN=0;save();go(0)}
-$("#reset").onclick=resetAll;
+function confirmRestart(target){
+ const dialog=$("#restart-confirm");
+ $("#restart-title").textContent=target==="hard"?"Начать сложный режим заново?":"Начать обычный квест заново?";
+ $("#restart-copy").textContent="Незавершённый прогресс этого режима будет сброшен. Прогресс другого режима сохранится.";
+ dialog.returnValue="cancel";
+ dialog.querySelector('[value="cancel"]').onclick=()=>dialog.close("cancel");
+ dialog.querySelector('[value="restart"]').onclick=()=>dialog.close("restart");
+ return new Promise(resolve=>{dialog.addEventListener("close",()=>resolve(dialog.returnValue==="restart"),{once:true});dialog.showModal()});
+}
+let restartPending=false;
+async function restartMode(target){
+ if(restartPending||(target==="hard"&&stored(UNLOCK)!=="1"))return;
+ restartPending=true;
+ try{
+  const key=target==="hard"?"op-vault-hard-v1":"op-vault-v1",length=target==="hard"?3:5,complete=target==="hard"?4:7;
+  let progress=target===mode?S:null;
+  if(!progress)try{progress=JSON.parse(stored(key)||"null")}catch{}
+  const unfinished=progress&&Array.isArray(progress.got)&&progress.got.length===length&&progress.step<complete&&(progress.step>0||progress.got.some(Boolean));
+  if(unfinished&&!await confirmRestart(target))return;
+  // Switch only after confirmation; never overwrite the other mode's save.
+  chooseMode(target);S={step:0,got:Array(TASKS.length).fill(null)};failN=0;save();go(0);
+ }finally{restartPending=false;}
+}
+$("#restart-normal").onclick=()=>restartMode("normal");
+$("#restart-hard").onclick=()=>restartMode("hard");
 /* ---------- запуск ---------- */
 const sn=$("#snow");
 if(!rm)for(let k=0;k<36;k++){const i=document.createElement("i"),s=2+Math.random()*3;i.style.cssText=`--x:${Math.random()*100}%;--s:${s}px;--d:${9+Math.random()*10}s;--dx:${(Math.random()-.5)*120}px;animation-delay:-${Math.random()*15}s`;sn.append(i)}
