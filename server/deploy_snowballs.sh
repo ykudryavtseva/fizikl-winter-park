@@ -35,11 +35,13 @@ healthy=false
 if systemctl restart fizikl-santa; then
  for attempt in 1 2 3 4 5; do
   if python3 - <<'PYHEALTH'
-import json
+import json,sys
 from urllib.request import urlopen
-for route,key in [('snowballs','leaders'),('posts','posts'),('wishes','wishes'),('bingo','participants')]:
- with urlopen('http://127.0.0.1:8091/api/santa/'+route,timeout=5) as response:data=json.load(response)
- if key not in data:raise SystemExit('API validation failed')
+try:
+ for route,key in [('snowballs','leaders'),('posts','posts'),('wishes','wishes'),('bingo','participants')]:
+  with urlopen('http://127.0.0.1:8091/api/santa/'+route,timeout=5) as response:data=json.load(response)
+  if key not in data:raise ValueError('API validation failed')
+except Exception:sys.exit(1)
 PYHEALTH
   then healthy=true; break; fi
   sleep 1
