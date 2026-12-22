@@ -1,5 +1,5 @@
 """Curated Telegram forwards -> public Santa gallery. Python 3.10+, standard library."""
-import json, os, re, sqlite3, threading, time, uuid
+import json, os, re, sqlite3, threading, time, uuid, unicodedata
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from contextlib import contextmanager
@@ -22,7 +22,8 @@ class Store:
             CREATE TABLE IF NOT EXISTS reactions(post TEXT,visitor TEXT,emoji TEXT,PRIMARY KEY(post,visitor,emoji));
             CREATE TABLE IF NOT EXISTS collections(chat TEXT PRIMARY KEY,source TEXT);
             CREATE TABLE IF NOT EXISTS bingo(visitor TEXT PRIMARY KEY,selected TEXT NOT NULL,updated REAL);
-            CREATE TABLE IF NOT EXISTS wishes(id TEXT PRIMARY KEY,visitor TEXT NOT NULL,text TEXT NOT NULL,author TEXT NOT NULL,created REAL,status TEXT NOT NULL);""")
+            CREATE TABLE IF NOT EXISTS wishes(id TEXT PRIMARY KEY,visitor TEXT NOT NULL,text TEXT NOT NULL,author TEXT NOT NULL,created REAL,status TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS snowballs_scores_v2(visitor TEXT PRIMARY KEY,nickname TEXT NOT NULL,nickkey TEXT UNIQUE NOT NULL,score INTEGER NOT NULL,best_at REAL NOT NULL);""")
     @contextmanager
     def db(self):
         db = sqlite3.connect(self.path)
@@ -138,6 +139,32 @@ class Store:
         with self.db() as db:
             db.execute('INSERT OR REPLACE INTO bingo VALUES(?,?,?)',(visitor,json.dumps(sorted(selected)),time.time()))
         return self.bingo_stats()
+    def snowballs_ranking(self, visitor=''):
+        with self.db() as db:
+            rows=db.execute('SELECT visitor,nickname,score FROM snowballs_scores_v2 ORDER BY score DESC,best_at ASC,visitor ASC').fetchall()
+        leaders=[dict(rank=i+1,nickname=r['nickname'],score=r['score']) for i,r in enumerate(rows)]
+        mine=next((leaders[i] for i,r in enumerate(rows) if r['visitor']==visitor),None)
+        return dict(leaders=leaders,mine=mine)
+    def save_snowballs(self, visitor, nickname, score):
+        if not isinstance(visitor,str) or not re.fullmatch(r'[a-f0-9]{32}',visitor): raise ValueError('Invalid identity')
+        if not isinstance(nickname,str): raise ValueError('Invalid nickname')
+        nickname=' '.join(unicodedata.normalize('NFKC',nickname).split())
+        if not 2<=len(nickname)<=24 or any(unicodedata.category(c).startswith('C') for c in nickname): raise ValueError('Invalid nickname')
+        if type(score) is not int or not 0<=score<=10000: raise ValueError('Invalid score')
+        key=nickname.casefold()
+        with self.db() as db:
+            db.execute('BEGIN IMMEDIATE')
+            old=db.execute('SELECT score FROM snowballs_scores_v2 WHERE visitor=?',(visitor,)).fetchone()
+            other=db.execute('SELECT visitor FROM snowballs_scores_v2 WHERE nickkey=?',(key,)).fetchone()
+            if other and other['visitor']!=visitor: raise FileExistsError('Nickname taken')
+            improved=old is None or score>old['score']
+            if old is None:
+                db.execute('INSERT INTO snowballs_scores_v2 VALUES(?,?,?,?,?)',(visitor,nickname,key,score,time.time()))
+            elif improved:
+                db.execute('UPDATE snowballs_scores_v2 SET nickname=?,nickkey=?,score=?,best_at=? WHERE visitor=?',(nickname,key,score,time.time(),visitor))
+            else:
+                db.execute('UPDATE snowballs_scores_v2 SET nickname=?,nickkey=? WHERE visitor=?',(nickname,key,visitor))
+        return dict(**self.snowballs_ranking(visitor),improved=improved)
     def public_wishes(self):
         with self.db() as db:
             return [dict(id=r['id'],text=r['text'],author=r['author'],createdAt=datetime.fromtimestamp(r['created'],timezone.utc).isoformat()) for r in db.execute("SELECT id,text,author,created FROM wishes WHERE status='published' ORDER BY created,id")]
@@ -276,6 +303,9 @@ def handler(store, media, origin):
             if path=='/api/santa/posts':
                 visitor=parse_qs(urlsplit(self.path).query).get('visitor',[''])[0]
                 body=json.dumps({'posts':store.public(visitor)},ensure_ascii=False).encode(); kind='application/json; charset=utf-8'
+            elif path=='/api/santa/snowballs':
+                visitor=parse_qs(urlsplit(self.path).query).get('visitor',[''])[0]
+                self.json_response(200,store.snowballs_ranking(visitor)); return
             elif path=='/api/santa/bingo':
                 self.json_response(200,store.bingo_stats()); return
             elif path=='/api/santa/wishes':
@@ -301,7 +331,7 @@ def handler(store, media, origin):
             self.send_header('Content-Length',str(len(body)))
             self.end_headers();self.wfile.write(body)
         def do_OPTIONS(self):
-            if self.path not in ('/api/santa/reactions','/api/santa/bingo','/api/santa/wishes'): self.send_error(404); return
+            if self.path not in ('/api/santa/reactions','/api/santa/bingo','/api/santa/wishes','/api/santa/snowballs'): self.send_error(404); return
             self.send_response(204)
             self.send_header('Access-Control-Allow-Origin',origin)
             self.send_header('Access-Control-Allow-Methods','GET, POST, OPTIONS')
@@ -310,7 +340,7 @@ def handler(store, media, origin):
             self.end_headers()
         def do_POST(self):
             self.connection.settimeout(10)
-            if self.path not in ('/api/santa/reactions','/api/santa/bingo','/api/santa/wishes'): self.json_response(404,{'error':'Not found'}); return
+            if self.path not in ('/api/santa/reactions','/api/santa/bingo','/api/santa/wishes','/api/santa/snowballs'): self.json_response(404,{'error':'Not found'}); return
             if self.headers.get('Origin')!=origin: self.json_response(403,{'error':'Origin rejected'}); return
             try:
                 size=int(self.headers.get('Content-Length','0'))
@@ -318,10 +348,12 @@ def handler(store, media, origin):
                 if self.headers.get('Content-Type','').split(';')[0]!='application/json': raise ValueError()
                 data=json.loads(self.rfile.read(size))
                 if not isinstance(data,dict): raise ValueError()
-                if self.path=='/api/santa/bingo': result=store.save_bingo(data.get('visitor'),data.get('selected'))
+                if self.path=='/api/santa/snowballs': result=store.save_snowballs(data.get('visitor'),data.get('nickname'),data.get('score'))
+                elif self.path=='/api/santa/bingo': result=store.save_bingo(data.get('visitor'),data.get('selected'))
                 elif self.path=='/api/santa/wishes': result={'wish':store.add_wish(data.get('id'),data.get('visitor'),data.get('text'),data.get('author',''))}
                 else: result=store.react(data.get('post'),data.get('visitor'),data.get('emoji'),data.get('active'))
                 self.json_response(200,result)
+            except FileExistsError: self.json_response(409,{'error':'Nickname taken'})
             except LookupError: self.json_response(404,{'error':'Not available'})
             except OverflowError: self.json_response(429,{'error':'Too many wishes'})
             except (ValueError,TypeError): self.json_response(400,{'error':'Invalid reaction'})
