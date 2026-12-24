@@ -2,7 +2,7 @@
 (()=>{
 const games=new Map();
 function remember(id){const url=new URL(location.href);url.hash=id;history.replaceState(null,'',url);}
-for(const [id,url] of [['snowballs','snowballs.html?v=6'],['quest','quest.html?v=13'],['wish','wish.html?v=9'],['bingo','bingo.html?v=10'],['santa','santa.html?v=7']]){
+for(const [id,url] of [['snowballs','snowballs.html?v=7'],['quest','quest.html?v=14'],['wish','wish.html?v=10'],['bingo','bingo.html?v=11'],['santa','santa.html?v=8']]){
 const entry=document.getElementById(id+'-entry'),dialog=document.getElementById(id+'-dialog'),frame=document.getElementById(id+'-frame'),close=document.getElementById(id+'-close');
 function setOpen(open){
  if(id==='wish'||id==='snowballs')frame.contentWindow?.postMessage({type:'park:visibility',open},'*');
