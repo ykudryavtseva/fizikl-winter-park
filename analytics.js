@@ -3,7 +3,7 @@
 // Only the top-level page counts. Embedded games are counted by the park.
 if(window.self!==window.top||navigator.doNotTrack==='1'||navigator.globalPrivacyControl===true||new URLSearchParams(location.search).has('no_stats'))return;
 if(!globalThis.crypto?.randomUUID||!globalThis.AbortSignal?.timeout)return;
-const base=String(window.SANTA_API_BASE||'').replace(/\/$/,'');if(!base.startsWith('https://'))return;
+const base=String(document.currentScript?.dataset.apiBase||window.SANTA_API_BASE||'').replace(/\/$/,'');if(!base.startsWith('https://'))return;
 const section=document.currentScript?.dataset.section||'park';
 const allowed=new Set(['park','wish','bingo','santa','quest','snowballs']);if(!allowed.has(section))return;
 const makeId=()=>crypto.randomUUID().replaceAll('-','');
@@ -25,8 +25,10 @@ function record(kind,section){
 }
 record('pageview',section);
 if(section==='park'){
- let lastGame='';
+ const early=window.__parkAnalyticsBootstrap;early?.stop();
+ if(Array.isArray(early?.sections))for(const id of early.sections)if(allowed.has(id)&&id!=='park')record('activity',id);
+ let lastGame=early?(document.querySelector('.game-dialog[open]')?.id.replace(/-dialog$/,'')||''):'';
  function current(){const dialog=document.querySelector('.game-dialog[open]');const id=dialog?.id.replace(/-dialog$/,'')||'';if(!id){lastGame='';return}if(allowed.has(id)&&id!=='park'&&id!==lastGame){lastGame=id;record('activity',id)}}
- document.addEventListener('park:game',current);current();
+ document.addEventListener('park:game',current);current();delete window.__parkAnalyticsBootstrap;
 }
 })();

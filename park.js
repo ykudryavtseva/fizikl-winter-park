@@ -21,7 +21,7 @@ const size=13+(y-HOME.y)*.12;
 actor.style.left=x+'%';actor.style.top=y+'%';actor.style.width=size+'%';
 const stepping=(mode==='rise'&&elapsed>400)||(mode==='sitdown'&&elapsed<700);
 const walking=mode==='walk'&&!talk;
-sprite.style.backgroundImage=(stepping&&!talk)||(walking&&facing!=='side')?"url('oleg-directions.png')":"url('oleg.png')";
+sprite.style.backgroundImage=(stepping&&!talk)||(walking&&facing!=='side')?"url('oleg-directions.webp')":"url('oleg.webp')";
 sprite.style.transform=walking&&facing==='side'&&direction<0?'scaleX(-1)':'';
 // Animate by distance travelled; pauses hold the feet still.
 const gait=Math.floor(walkDistance/.38)%4;
@@ -69,7 +69,7 @@ window.parkDemo={getState:()=>({x,y,mode,index,paused,steps:Math.floor(totalWalk
 const voice=new Audio('oleg-voice.mp3');
 const benchVoice=new Audio('oleg-bench.mp3?v=3');
 const stopVoice=new Audio('oleg-stop.mp3?v=2');
-stopVoice.preload='auto';stopVoice.volume=.85;
+stopVoice.preload='none';stopVoice.volume=.85;
 function playStopVoice(){
  stopVoices();
  if(gameOpen||!soundEnabled)return;
@@ -78,7 +78,7 @@ function playStopVoice(){
 }
 stopVoice.addEventListener('ended',()=>voicePlaying=false);
 stopVoice.addEventListener('error',()=>voicePlaying=false);
-benchVoice.preload='auto';benchVoice.volume=.85;
+benchVoice.preload='none';benchVoice.volume=.85;
 function stopVoices(){voice.pause();benchVoice.pause();stopVoice.pause();voicePlaying=false;}
 function playBenchVoice(){
  stopVoices();
@@ -88,7 +88,7 @@ function playBenchVoice(){
 }
 benchVoice.addEventListener('ended',()=>voicePlaying=false);
 benchVoice.addEventListener('error',()=>voicePlaying=false);
-voice.preload='auto';voice.volume=.85;
+voice.preload='none';voice.volume=.85;
 const soundButton=document.getElementById('sound');
 let soundEnabled=false,voicePlaying=false,lastVoice=-Infinity;
 function soundLabel(){soundButton.textContent=soundEnabled?'Выключить голос Олега':'Включить голос Олега';soundButton.setAttribute('aria-pressed',String(soundEnabled));}
@@ -103,6 +103,7 @@ voice.addEventListener('error',()=>{voicePlaying=false;soundEnabled=false;soundL
 soundButton.addEventListener('click',()=>{
 soundEnabled=!soundEnabled;
 if(!soundEnabled)stopVoices();
+else for(const clip of [voice,benchVoice,stopVoice])if(clip.preload==='none'){clip.preload='auto';clip.load()}
 soundLabel();
 });
 requestAnimationFrame(tick);
