@@ -435,7 +435,7 @@ function go(step){
 function renderIntro(){
   const sc=$("#screen");sc.replaceChildren();
   const w=el("div","scene intro");
-  w.innerHTML=`<div class="cover"><img src="${IMG.duo}" alt="Олег МороZi и СнегоВика в неоновом городе"></div>
+  w.innerHTML=`<div class="cover"><img src="${IMG.duo}" width="760" height="1017" alt="Олег МороZi и СнегоВика в неоновом городе"></div>
   <div class="glass"><div class="tag">⚠ ВЗЛОМ · ЧЁРНЫЙ КУРАТОР</div>
   <div class="curmsg"><div class="avatar big" style="background-image:var(--img-cur);background-size:210%;background-position:50% 12%;border-color:var(--pink)"></div>
   <p>Все перешли на фудтрекер Физикл? Ха! Раньше вы каждый день заходили в мой Фэт Сикрет, а теперь там тишина и ни одного нового пользователя. Раз меня бросили, никакого праздника вам тоже не будет: новогоднее поздравление я заблокировал. Хотите его вернуть, соберите пять фрагментов пароля. А я пока верну вас всех в Фэт Сикрет!</p></div>
@@ -524,7 +524,7 @@ function renderWin(){
   const g=CONFIG.greeting;
   w.innerHTML=`<div class="kicker">ХРАНИЛИЩЕ ОТКРЫТО</div><h1>С Новым <span>годом!</span></h1>
   <div class="pass">${ORDER.join(" ")}</div>
-  <div class="cover winpic"><img src="${IMG.duo}" alt="Олег МороZi и СнегоВика"></div>
+  <div class="cover winpic"><img src="${IMG.duo}" width="760" height="1017" alt="Олег МороZi и СнегоВика"></div>
   <div class="wishes">
    <div class="wish"><div class="avatar" style="background-image:var(--img-oleg);background-size:260%;background-position:50% 13%"></div><div class="bub"><b>Олег МороZi</b>${g.oleg}</div></div>
    <div class="wish"><div class="avatar" style="background-image:var(--img-vika);background-size:230%;background-position:57% 30%"></div><div class="bub"><b>СНЕГОВИКА</b>${g.vika}</div></div>
