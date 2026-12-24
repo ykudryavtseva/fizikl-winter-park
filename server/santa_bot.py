@@ -1,5 +1,5 @@
 """Curated Telegram forwards -> public Santa gallery. Python 3.10+, standard library."""
-import json, os, re, sqlite3, threading, time, uuid, unicodedata
+import json, os, re, sqlite3, threading, time, uuid, unicodedata, secrets
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from contextlib import contextmanager
@@ -23,7 +23,11 @@ class Store:
             CREATE TABLE IF NOT EXISTS collections(chat TEXT PRIMARY KEY,source TEXT);
             CREATE TABLE IF NOT EXISTS bingo(visitor TEXT PRIMARY KEY,selected TEXT NOT NULL,updated REAL);
             CREATE TABLE IF NOT EXISTS wishes(id TEXT PRIMARY KEY,visitor TEXT NOT NULL,text TEXT NOT NULL,author TEXT NOT NULL,created REAL,status TEXT NOT NULL);
-            CREATE TABLE IF NOT EXISTS snowballs_scores_v2(visitor TEXT PRIMARY KEY,nickname TEXT NOT NULL,nickkey TEXT UNIQUE NOT NULL,score INTEGER NOT NULL,best_at REAL NOT NULL);""")
+            CREATE TABLE IF NOT EXISTS snowballs_scores_v2(visitor TEXT PRIMARY KEY,nickname TEXT NOT NULL,nickkey TEXT UNIQUE NOT NULL,score INTEGER NOT NULL,best_at REAL NOT NULL);
+            CREATE TABLE IF NOT EXISTS analytics_events(id TEXT PRIMARY KEY,visitor TEXT NOT NULL,session TEXT NOT NULL,kind TEXT NOT NULL,section TEXT NOT NULL,created REAL NOT NULL,day TEXT NOT NULL);
+            CREATE INDEX IF NOT EXISTS analytics_day ON analytics_events(day);
+            CREATE INDEX IF NOT EXISTS analytics_visitor_time ON analytics_events(visitor,created);""")
+            db.execute("INSERT OR IGNORE INTO settings VALUES(?,?)",("park_analytics_started",str(time.time())))
     @contextmanager
     def db(self):
         db = sqlite3.connect(self.path)
@@ -165,6 +169,34 @@ class Store:
             else:
                 db.execute('UPDATE snowballs_scores_v2 SET nickname=?,nickkey=? WHERE visitor=?',(nickname,key,visitor))
         return dict(**self.snowballs_ranking(visitor),improved=improved)
+    def record_visit(self, event_id, visitor, session, kind, section):
+        if any(not isinstance(value,str) or not re.fullmatch(r'[a-f0-9]{32}',value) for value in (event_id,visitor,session)): raise ValueError('Invalid event')
+        if kind not in ('pageview','activity') or section not in ('park','wish','bingo','santa','quest','snowballs') or (kind=='activity' and section=='park'): raise ValueError('Invalid event')
+        now=time.time();day=datetime.fromtimestamp(now,timezone(timedelta(hours=3))).date().isoformat()
+        with self.db() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if db.execute('SELECT 1 FROM analytics_events WHERE id=?',(event_id,)).fetchone(): return {'accepted':False}
+            if db.execute('SELECT count(*) FROM analytics_events WHERE visitor=? AND created>?',(visitor,now-60)).fetchone()[0]>=120: raise OverflowError('Event limit')
+            db.execute('INSERT INTO analytics_events VALUES(?,?,?,?,?,?,?)',(event_id,visitor,session,kind,section,now,day))
+        return {'accepted':True}
+    def analytics_report(self, start=None, end=None):
+        today=datetime.now(timezone(timedelta(hours=3))).date()
+        try:
+            end_day=datetime.strptime(end,'%Y-%m-%d').date() if end else today
+            start_day=datetime.strptime(start,'%Y-%m-%d').date() if start else end_day-timedelta(days=6)
+        except (ValueError,TypeError): raise ValueError('Invalid dates')
+        if start_day>end_day or (end_day-start_day).days>365: raise ValueError('Invalid dates')
+        start,end=start_day.isoformat(),end_day.isoformat()
+        with self.db() as db:
+            started=db.execute("SELECT value FROM settings WHERE key='park_analytics_started'").fetchone()[0]
+            total=db.execute("SELECT count(DISTINCT visitor) AS browsers,count(DISTINCT session) AS sessions,sum(kind='pageview') AS views FROM analytics_events WHERE day BETWEEN ? AND ?",(start,end)).fetchone()
+            rows=db.execute("SELECT day,count(DISTINCT visitor) AS browsers,count(DISTINCT session) AS sessions,sum(kind='pageview') AS views FROM analytics_events WHERE day BETWEEN ? AND ? GROUP BY day ORDER BY day",(start,end)).fetchall()
+            activities={r['section']:r['n'] for r in db.execute("SELECT section,count(*) AS n FROM analytics_events WHERE day BETWEEN ? AND ? AND section!='park' GROUP BY section",(start,end))}
+        daily={r['day']:dict(day=r['day'],browsers=r['browsers'],sessions=r['sessions'],pageviews=r['views'] or 0) for r in rows}
+        days=[];current=start_day
+        while current<=end_day:
+            key=current.isoformat();days.append(daily.get(key,dict(day=key,browsers=0,sessions=0,pageviews=0)));current+=timedelta(days=1)
+        return dict(start=start,end=end,timezone='Europe/Moscow',tracking_since=datetime.fromtimestamp(float(started),timezone(timedelta(hours=3))).isoformat(),browsers=total['browsers'],sessions=total['sessions'],pageviews=total['views'] or 0,daily=days,activities={key:activities.get(key,0) for key in ('wish','bingo','santa','quest','snowballs')})
     def public_wishes(self):
         with self.db() as db:
             return [dict(id=r['id'],text=r['text'],author=r['author'],createdAt=datetime.fromtimestamp(r['created'],timezone.utc).isoformat()) for r in db.execute("SELECT id,text,author,created FROM wishes WHERE status='published' ORDER BY created,id")]
@@ -296,10 +328,19 @@ class Bot:
     def photo_file_id(self, pid, index):
         with self.store.db() as db: return db.execute('SELECT file_id FROM photos WHERE post=?',(pid,)).fetchall()[index][0]
 
-def handler(store, media, origin):
+def handler(store, media, origin, analytics_token=None):
+    analytics_token=analytics_token if analytics_token is not None else os.environ.get('PARK_ANALYTICS_READ_TOKEN','')
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             path = self.path.split('?')[0]
+            if path=='/api/santa/analytics/report':
+                supplied=self.headers.get('Authorization','').encode('utf-8')
+                if not analytics_token or not secrets.compare_digest(supplied,('Bearer '+analytics_token).encode('utf-8')):
+                    self.json_response(401,{'error':'Unauthorized'}); return
+                query=parse_qs(urlsplit(self.path).query)
+                try: result=store.analytics_report(query.get('from',[None])[0],query.get('to',[None])[0])
+                except ValueError: self.json_response(400,{'error':'Invalid date range'}); return
+                self.json_response(200,result); return
             if path=='/api/santa/posts':
                 visitor=parse_qs(urlsplit(self.path).query).get('visitor',[''])[0]
                 body=json.dumps({'posts':store.public(visitor)},ensure_ascii=False).encode(); kind='application/json; charset=utf-8'
@@ -331,7 +372,7 @@ def handler(store, media, origin):
             self.send_header('Content-Length',str(len(body)))
             self.end_headers();self.wfile.write(body)
         def do_OPTIONS(self):
-            if self.path not in ('/api/santa/reactions','/api/santa/bingo','/api/santa/wishes','/api/santa/snowballs'): self.send_error(404); return
+            if self.path not in ('/api/santa/reactions','/api/santa/bingo','/api/santa/wishes','/api/santa/snowballs','/api/santa/analytics/events'): self.send_error(404); return
             self.send_response(204)
             self.send_header('Access-Control-Allow-Origin',origin)
             self.send_header('Access-Control-Allow-Methods','GET, POST, OPTIONS')
@@ -340,7 +381,7 @@ def handler(store, media, origin):
             self.end_headers()
         def do_POST(self):
             self.connection.settimeout(10)
-            if self.path not in ('/api/santa/reactions','/api/santa/bingo','/api/santa/wishes','/api/santa/snowballs'): self.json_response(404,{'error':'Not found'}); return
+            if self.path not in ('/api/santa/reactions','/api/santa/bingo','/api/santa/wishes','/api/santa/snowballs','/api/santa/analytics/events'): self.json_response(404,{'error':'Not found'}); return
             if self.headers.get('Origin')!=origin: self.json_response(403,{'error':'Origin rejected'}); return
             try:
                 size=int(self.headers.get('Content-Length','0'))
@@ -348,14 +389,15 @@ def handler(store, media, origin):
                 if self.headers.get('Content-Type','').split(';')[0]!='application/json': raise ValueError()
                 data=json.loads(self.rfile.read(size))
                 if not isinstance(data,dict): raise ValueError()
-                if self.path=='/api/santa/snowballs': result=store.save_snowballs(data.get('visitor'),data.get('nickname'),data.get('score'))
+                if self.path=='/api/santa/analytics/events': result=store.record_visit(data.get('id'),data.get('visitor'),data.get('session'),data.get('kind'),data.get('section'))
+                elif self.path=='/api/santa/snowballs': result=store.save_snowballs(data.get('visitor'),data.get('nickname'),data.get('score'))
                 elif self.path=='/api/santa/bingo': result=store.save_bingo(data.get('visitor'),data.get('selected'))
                 elif self.path=='/api/santa/wishes': result={'wish':store.add_wish(data.get('id'),data.get('visitor'),data.get('text'),data.get('author',''))}
                 else: result=store.react(data.get('post'),data.get('visitor'),data.get('emoji'),data.get('active'))
                 self.json_response(200,result)
             except FileExistsError: self.json_response(409,{'error':'Nickname taken'})
             except LookupError: self.json_response(404,{'error':'Not available'})
-            except OverflowError: self.json_response(429,{'error':'Too many wishes'})
+            except OverflowError: self.json_response(429,{'error':'Too many requests'})
             except (ValueError,TypeError): self.json_response(400,{'error':'Invalid reaction'})
         def log_message(self, *args): pass
     return Handler
